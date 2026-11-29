@@ -18,7 +18,10 @@ import (
 	application "github.com/domainry/domainry-knowledge/internal/application/knowledge"
 	documentsecurity "github.com/domainry/domainry-knowledge/internal/infrastructure/documentsecurity"
 	store "github.com/domainry/domainry-knowledge/internal/infrastructure/persistence/database/knowledge"
+	knowledgemonitoring "github.com/domainry/domainry-knowledge/internal/monitoring"
+	"github.com/domainry/domainry-knowledge/internal/monitoringmodel"
 	modulehttptransport "github.com/domainry/domainry-knowledge/internal/transport/http/module"
+	monitoringmodulehost "github.com/domainry/domainry-monitoring-sdk/modulehost"
 )
 
 type Runtime struct {
@@ -95,11 +98,12 @@ func (runtime Runtime) Prepare(runtimeID string, options contract.Options) (cont
 	return options.Knowledge, nil
 }
 
-type Factory struct{}
+type Factory struct{ topology string }
 
-func NewFactory() knowledgemodulehost.Factory { return Factory{} }
+func NewFactory() knowledgemodulehost.Factory     { return Factory{topology: "module"} }
+func NewSaaSFactory() knowledgemodulehost.Factory { return Factory{topology: "saas"} }
 
-func (Factory) OpenModule(ctx context.Context, ref contract.ApplicationRef, host knowledgemodulehost.Host) (knowledgemodulehost.ModuleBinding, error) {
+func (factory Factory) OpenModule(ctx context.Context, ref contract.ApplicationRef, host knowledgemodulehost.Host) (knowledgemodulehost.ModuleBinding, error) {
 	if err := ref.Validate(); err != nil {
 		return nil, err
 	}
@@ -113,20 +117,31 @@ func (Factory) OpenModule(ctx context.Context, ref contract.ApplicationRef, host
 	repository := store.New(backend)
 	workerContext, cancelWorkers := context.WithCancel(ctx)
 	binding := &Binding{runtimeID: ref.RuntimeID, repository: repository, workerContext: workerContext, cancelWorkers: cancelWorkers}
+	topology := factory.topology
+	if topology == "" {
+		topology = "module"
+	}
+	monitoringProvider, err := knowledgemonitoring.NewProvider(knowledgemonitoring.Sources{RuntimeID: ref.RuntimeID, Persistence: repository, Runtime: binding.monitoringRuntimeSnapshot}, topology)
+	if err != nil {
+		cancelWorkers()
+		return nil, err
+	}
+	binding.monitoringProvider = monitoringProvider
 	binding.runtime = Runtime{repository: repository, binding: binding}
 	return binding, nil
 }
 
 type Binding struct {
-	mu            sync.RWMutex
-	runtimeID     string
-	repository    *store.Store
-	runtime       contract.Runtime
-	service       contract.Service
-	adapters      []modulehttp.Adapter
-	adapterErr    error
-	workerContext context.Context
-	cancelWorkers context.CancelFunc
+	mu                 sync.RWMutex
+	runtimeID          string
+	repository         *store.Store
+	runtime            contract.Runtime
+	service            contract.Service
+	adapters           []modulehttp.Adapter
+	adapterErr         error
+	workerContext      context.Context
+	cancelWorkers      context.CancelFunc
+	monitoringProvider monitoringmodulehost.Provider
 }
 
 func (binding *Binding) bindService(service contract.Service) {
@@ -148,6 +163,19 @@ func (binding *Binding) bindService(service contract.Service) {
 }
 
 func (binding *Binding) Runtime() contract.Runtime { return binding.runtime }
+func (binding *Binding) MonitoringProvider() monitoringmodulehost.Provider {
+	return binding.monitoringProvider
+}
+
+func (binding *Binding) monitoringRuntimeSnapshot() monitoringmodel.RuntimeSnapshot {
+	binding.mu.RLock()
+	defer binding.mu.RUnlock()
+	service, ok := binding.service.(*supervisedService)
+	if !ok || service == nil {
+		return monitoringmodel.RuntimeSnapshot{}
+	}
+	return service.monitoringRuntimeSnapshot()
+}
 func (binding *Binding) HTTPAdapters() []modulehttp.Adapter {
 	binding.mu.RLock()
 	defer binding.mu.RUnlock()

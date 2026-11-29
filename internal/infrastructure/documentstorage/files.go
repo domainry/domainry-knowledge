@@ -11,18 +11,30 @@ import (
 	"github.com/domainry/domainry-foundation/entityid"
 	agentsdk "github.com/domainry/domainry-knowledge-sdk"
 	attachmentstorage "github.com/domainry/domainry-knowledge/internal/infrastructure/attachmentstorage"
+	"github.com/domainry/domainry-knowledge/internal/monitoringmodel"
 )
 
-type Files struct{ files *attachmentstorage.Files }
+type Files struct {
+	files *attachmentstorage.Files
+	root  string
+}
 
 func NewFiles(path string) (*Files, error) {
 	f, e := attachmentstorage.NewFiles(path)
 	if e != nil {
 		return nil, e
 	}
-	return &Files{files: f}, nil
+	return &Files{files: f, root: path}, nil
 }
 func (f *Files) Close() error { return f.files.Close() }
+
+func (f *Files) KnowledgeMonitoringObjectStorage() monitoringmodel.ObjectStorageSnapshot {
+	current, limit, err := filesystemCapacity(f.root)
+	if err != nil {
+		return monitoringmodel.ObjectStorageSnapshot{Configured: true, ErrorCode: "knowledge_object_storage_stat_unavailable"}
+	}
+	return monitoringmodel.ObjectStorageSnapshot{Configured: true, Known: true, Current: current, Limit: limit}
+}
 
 func namespace(s agentsdk.KnowledgeDocumentStorageScope, id string) (agentsdk.Authority, string, error) {
 	if entityid.Validate("klib", s.LibraryID) != nil || entityid.Validate("kdoc", id) != nil {
@@ -78,3 +90,4 @@ func (f *Files) DeleteKnowledgeDocumentContent(ctx context.Context, s agentsdk.K
 
 var _ agentsdk.KnowledgeDocumentStorage = (*Files)(nil)
 var _ agentsdk.KnowledgeDocumentChunkStorage = (*Files)(nil)
+var _ monitoringmodel.ObjectStorageSource = (*Files)(nil)

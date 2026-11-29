@@ -17,7 +17,9 @@ func (s *Service) pageDiscovery() (knowledgesdk.KnowledgePageDiscoveryService, e
 	return value, nil
 }
 
-func (s *Service) SearchKnowledgePages(ctx context.Context, libraryID string, input knowledgesdk.KnowledgePageSearchInput, a knowledgesdk.Authority) (knowledgesdk.KnowledgePageSearchPage, error) {
+func (s *Service) SearchKnowledgePages(ctx context.Context, libraryID string, input knowledgesdk.KnowledgePageSearchInput, a knowledgesdk.Authority) (result knowledgesdk.KnowledgePageSearchPage, resultErr error) {
+	ctx, finishObservation := beginKnowledgeSearchObservation(ctx, s.repo)
+	defer func() { finishObservation(resultErr) }()
 	if _, _, err := s.pageAccess(ctx, libraryID, knowledgesdk.ActionPageSearch, a); err != nil {
 		return knowledgesdk.KnowledgePageSearchPage{}, err
 	}
@@ -25,7 +27,7 @@ func (s *Service) SearchKnowledgePages(ctx context.Context, libraryID string, in
 	if err != nil {
 		return knowledgesdk.KnowledgePageSearchPage{}, err
 	}
-	result, err := repository.SearchKnowledgePages(ctx, libraryID, input, a)
+	result, err = repository.SearchKnowledgePages(ctx, libraryID, input, a)
 	if err != nil {
 		return result, err
 	}

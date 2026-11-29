@@ -27,6 +27,8 @@ type Store struct {
 	collaboration        *knowledgeCollaborationNotifier
 	collaborationMetrics knowledgeCollaborationMetrics
 	embedProviders       *knowledgesdk.EmbedProviderRegistry
+	searchMonitoring     *knowledgeSearchMonitoring
+	providerMonitoring   *knowledgeSearchMonitoring
 }
 
 type knowledgePageRepositoryContract interface {
@@ -49,6 +51,7 @@ func New(backend Backend) *Store {
 	return &Store{
 		store: backend, operations: operations, collaboration: newKnowledgeCollaborationNotifier(),
 		collaborationMetrics: newKnowledgeCollaborationMetrics(), embedProviders: embeds,
+		searchMonitoring: &knowledgeSearchMonitoring{}, providerMonitoring: &knowledgeSearchMonitoring{},
 	}
 }
 

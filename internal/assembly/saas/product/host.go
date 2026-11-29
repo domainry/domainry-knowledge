@@ -34,6 +34,7 @@ import (
 	webhookdelivery "github.com/domainry/domainry-knowledge/internal/infrastructure/webhookdelivery"
 	knowledgemodule "github.com/domainry/domainry-knowledge/module"
 	metadatamodule "github.com/domainry/domainry-metadata/module"
+	monitoringmodulehost "github.com/domainry/domainry-monitoring-sdk/modulehost"
 	ormdialect "github.com/domainry/domainry-orm/dialect"
 	ormdriver "github.com/domainry/domainry-orm/driver"
 	ormsqlite "github.com/domainry/domainry-orm/sqlite"
@@ -179,7 +180,7 @@ func Open(ctx context.Context, options Options) (_ *Host, resultErr error) {
 		}
 	}
 
-	binding, err := knowledgemodule.NewFactory().OpenModule(ctx, knowledgecontract.ApplicationRef{RuntimeID: options.RuntimeID}, host)
+	binding, err := knowledgemodule.NewSaaSFactory().OpenModule(ctx, knowledgecontract.ApplicationRef{RuntimeID: options.RuntimeID}, host)
 	if err != nil {
 		return nil, fmt.Errorf("open Knowledge module: %w", err)
 	}
@@ -241,6 +242,19 @@ func (host *Host) Handler() http.Handler {
 		return http.NotFoundHandler()
 	}
 	return host.handler
+}
+
+func (host *Host) MonitoringProvider() monitoringmodulehost.Provider {
+	if host == nil || host.knowledge == nil {
+		return nil
+	}
+	provider, _ := host.knowledge.(interface {
+		MonitoringProvider() monitoringmodulehost.Provider
+	})
+	if provider == nil {
+		return nil
+	}
+	return provider.MonitoringProvider()
 }
 
 func (host *Host) Close(ctx context.Context) error {

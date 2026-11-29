@@ -37,6 +37,10 @@ func TestStandaloneProductComposesIdentityAndKnowledgeModules(t *testing.T) {
 		return host
 	}
 	host := open()
+	monitoringProvider := host.MonitoringProvider()
+	if monitoringProvider == nil || monitoringProvider.Descriptor().Owner != "knowledge" || monitoringProvider.Descriptor().Topology != "saas" {
+		t.Fatalf("standalone Knowledge monitoring provider is invalid: %+v", monitoringProvider)
+	}
 	actions, err := knowledgesdk.AuthorizationActions()
 	if err != nil {
 		t.Fatal(err)

@@ -3,11 +3,13 @@ package module
 import (
 	"context"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	workerplatform "github.com/domainry/domainry-foundation/worker"
 	"github.com/domainry/domainry-knowledge-sdk/contract"
 	application "github.com/domainry/domainry-knowledge/internal/application/knowledge"
+	"github.com/domainry/domainry-knowledge/internal/monitoringmodel"
 )
 
 // supervisedService is the process-composition boundary for Knowledge
@@ -18,10 +20,11 @@ type supervisedService struct {
 	*application.Service
 	implementation *application.Service
 
-	startOnce sync.Once
-	closeOnce sync.Once
-	cancel    context.CancelFunc
-	done      <-chan struct{}
+	startOnce     sync.Once
+	closeOnce     sync.Once
+	cancel        context.CancelFunc
+	done          <-chan struct{}
+	workerRunning atomic.Bool
 }
 
 func newSupervisedService(implementation *application.Service) contract.Service {
@@ -45,6 +48,7 @@ func (service *supervisedService) Start(parent context.Context) {
 			maxInterval = 30 * time.Second
 		}
 		if service.implementation.DocumentWorkerEnabled() {
+			service.workerRunning.Store(true)
 			done = append(done, workerplatform.StartWakeableAdaptiveLoop(
 				ctx,
 				workerplatform.Identity{Owner: "knowledge", Name: "document"},
@@ -105,6 +109,7 @@ func (service *supervisedService) Start(parent context.Context) {
 
 func (service *supervisedService) Close() {
 	service.closeOnce.Do(func() {
+		service.workerRunning.Store(false)
 		if service.cancel != nil {
 			service.cancel()
 		}
@@ -113,4 +118,10 @@ func (service *supervisedService) Close() {
 		}
 		service.implementation.Close()
 	})
+}
+
+func (service *supervisedService) monitoringRuntimeSnapshot() monitoringmodel.RuntimeSnapshot {
+	snapshot := service.implementation.MonitoringRuntimeSnapshot()
+	snapshot.WorkerRunning = service.workerRunning.Load()
+	return snapshot
 }

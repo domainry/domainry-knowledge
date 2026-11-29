@@ -155,7 +155,8 @@ func NewDocumentS3(ctx context.Context, config DocumentS3Config) (*DocumentS3, e
 	return artifactstorage.NewS3(ctx, config)
 }
 
-func NewFactory() knowledgemodulehost.Factory { return assembly.NewFactory() }
+func NewFactory() knowledgemodulehost.Factory     { return assembly.NewFactory() }
+func NewSaaSFactory() knowledgemodulehost.Factory { return assembly.NewSaaSFactory() }
 func NewProviderFactory(adapterFactory knowledgeprovider.AdapterFactory) knowledgeprovider.Factory {
 	return assembly.NewProviderFactory(adapterFactory)
 }

@@ -155,7 +155,11 @@ func LibraryKnowledgeAccessError(err error) error {
 	}
 	return err
 }
-func (k *LibraryKnowledgeSource) SearchKnowledge(ctx context.Context, q string, a agentsdk.Authority) (agentsdk.Result, error) {
+func (k *LibraryKnowledgeSource) SearchKnowledge(ctx context.Context, q string, a agentsdk.Authority) (result agentsdk.Result, resultErr error) {
+	ctx, finishObservation := beginKnowledgeSearchObservation(ctx, k.documents)
+	defer func() { finishObservation(resultErr) }()
+	finishProviderObservation := beginKnowledgeProviderObservation(k.documents)
+	defer func() { finishProviderObservation(resultErr) }()
 	if k.defaultSource == nil {
 		return agentsdk.Result{}, conversationFailure("bad_request", "knowledge_library_required")
 	}
@@ -167,7 +171,11 @@ func (k *LibraryKnowledgeSource) ReadKnowledge(ctx context.Context, id string, a
 	}
 	return k.defaultSource.ReadKnowledge(ctx, id, a)
 }
-func (k *LibraryKnowledgeSource) SearchLibraryKnowledge(ctx context.Context, id, q string, a agentsdk.Authority) (agentsdk.Result, error) {
+func (k *LibraryKnowledgeSource) SearchLibraryKnowledge(ctx context.Context, id, q string, a agentsdk.Authority) (result agentsdk.Result, resultErr error) {
+	ctx, finishObservation := beginKnowledgeSearchObservation(ctx, k.documents)
+	defer func() { finishObservation(resultErr) }()
+	finishProviderObservation := beginKnowledgeProviderObservation(k.documents)
+	defer func() { finishProviderObservation(resultErr) }()
 	Binding, err := k.Access(ctx, id, a)
 	if err != nil {
 		return agentsdk.Result{}, err
