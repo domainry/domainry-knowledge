@@ -8,6 +8,7 @@ import (
 
 	agentsdk "github.com/domainry/domainry-knowledge-sdk"
 	"github.com/domainry/domainry-knowledge-sdk/persistence"
+	"github.com/domainry/domainry-knowledge/internal/monitoringmodel"
 	"github.com/domainry/domainry-orm/query"
 )
 
@@ -27,16 +28,29 @@ func releasedKnowledgeDocumentLease(l persistence.KnowledgeDocumentLease) persis
 	return released
 }
 
-func (s *Store) queueDocumentWork(ctx context.Context, tx *sql.Tx, r persistence.KnowledgeDocumentRecord) error {
+func (s *Store) queueDocumentWork(ctx context.Context, tx *sql.Tx, r persistence.KnowledgeDocumentRecord) (returnErr error) {
 	l := persistence.KnowledgeDocumentLease{RuntimeID: r.Actor.RuntimeID, WorkspaceID: r.Actor.WorkspaceID, LibraryID: r.Document.LibraryID, DocumentID: r.Document.ID}
-	b := query.NewInsertBuilder(s.store.Renderer(), knowledgeDocumentJobTable).Columns("scope_key", "document_id", "runtime_id", "not_before", "lease_until", "fence", "payload_json").Values(libraryScope(r.Actor), r.Document.ID, r.Actor.RuntimeID, 0, 0, 0, conversationJSON(l))
+	executionID := monitoringmodel.ExecutionID("document", r.Actor.RuntimeID, r.Actor.WorkspaceID, r.Document.ID)
+	producer, span := monitoringmodel.StartProducerSpan(ctx, monitoringmodel.KnowledgeDocumentEnqueueOperation, "document", executionID)
+	defer func() { monitoringmodel.FinishSpan(span, "enqueued", "", returnErr) }()
+	traceContext, err := monitoringmodel.CaptureTraceContext(producer, executionID)
+	if err != nil {
+		return err
+	}
+	b := query.NewInsertBuilder(s.store.Renderer(), knowledgeDocumentJobTable).Columns("scope_key", "document_id", "runtime_id", "not_before", "lease_until", "fence", "trace_context", "payload_json").Values(libraryScope(r.Actor), r.Document.ID, r.Actor.RuntimeID, 0, 0, 0, traceContext, conversationJSON(l))
 	// Revocation wakes work but never resets an in-flight lease or its fence.
 	b, e := s.store.Profile().ApplyUpsert(b, []string{"scope_key", "document_id"}, query.AssignExpression("not_before", query.InsertedValue("not_before")))
 	if e != nil {
 		return e
 	}
 	q, args, e := b.Build()
-	return conversationExec(ctx, tx, q, args, e)
+	if e = conversationExec(ctx, tx, q, args, e); e != nil {
+		return e
+	}
+	q, args, e = query.NewUpdateBuilder(s.store.Renderer(), knowledgeDocumentTable).
+		Set("workspace_id", r.Actor.WorkspaceID).Set("trace_execution_id", executionID).
+		Where(documentScope(r.Actor, r.Document.ID)).Build()
+	return conversationCAS(ctx, tx, q, args, e)
 }
 func (s *Store) ClaimKnowledgeDocumentWork(ctx context.Context, runtime, owner string, now time.Time, ttl time.Duration) (out persistence.KnowledgeDocumentLease, found bool, err error) {
 	if !executionText(runtime, 255, true) || !personalMemoryKey(owner) || ttl < 100*time.Millisecond || ttl > knowledgeDocumentMaximumLease {
@@ -68,6 +82,12 @@ func (s *Store) ClaimKnowledgeDocumentWork(ctx context.Context, runtime, owner s
 		out.Owner = owner
 		out.ExpiresAt = now.UTC().Add(ttl).Truncate(time.Millisecond)
 		q, args, e = query.NewUpdateBuilder(s.store.Renderer(), knowledgeDocumentJobTable).Set("fence", out.Token).Set("lease_until", out.ExpiresAt.UnixMilli()).Set("payload_json", conversationJSON(out)).Where(query.And(documentScope(documentLeaseAuthority(out), out.DocumentID), query.Equal("fence", prior), query.LessThanOrEqual("lease_until", now.UnixMilli()))).Build()
+		if e = conversationCAS(ctx, tx, q, args, e); e != nil {
+			return e
+		}
+		q, args, e = query.NewUpdateBuilder(s.store.Renderer(), knowledgeDocumentTable).
+			SetExpression("trace_attempt", query.Add(query.Column("trace_attempt"), query.Value(1))).
+			Where(documentScope(documentLeaseAuthority(out), out.DocumentID)).Build()
 		if e = conversationCAS(ctx, tx, q, args, e); e != nil {
 			return e
 		}

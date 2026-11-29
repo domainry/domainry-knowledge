@@ -9,6 +9,7 @@ import (
 	"time"
 
 	knowledgesdk "github.com/domainry/domainry-knowledge-sdk"
+	"github.com/domainry/domainry-knowledge/internal/monitoringmodel"
 )
 
 type knowledgePageProjectionSkipper interface {
@@ -17,6 +18,14 @@ type knowledgePageProjectionSkipper interface {
 
 func (s *Service) ProcessKnowledgePageProjection(ctx context.Context, repository knowledgesdk.KnowledgePageProjectionRepository, work knowledgesdk.KnowledgePageProjectionWork) (resultErr error) {
 	completed := false
+	ctx, pipelineSpan := startKnowledgePageProjectionTrace(ctx, repository, work.Lease)
+	defer func() {
+		outcome := "retry"
+		if completed {
+			outcome = "completed"
+		}
+		monitoringmodel.FinishSpan(pipelineSpan, outcome, "", resultErr)
+	}()
 	defer func() {
 		if completed {
 			return

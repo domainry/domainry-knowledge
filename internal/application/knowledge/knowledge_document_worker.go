@@ -10,6 +10,7 @@ import (
 	knowledgesdk "github.com/domainry/domainry-knowledge-sdk"
 	"github.com/domainry/domainry-knowledge-sdk/contract"
 	"github.com/domainry/domainry-knowledge-sdk/persistence"
+	"github.com/domainry/domainry-knowledge/internal/monitoringmodel"
 )
 
 const (
@@ -345,6 +346,8 @@ func (s *Service) KnowledgeDocumentWorkerTick(ctx context.Context) (WorkerTickRe
 func (s *Service) ProcessKnowledgeDocument(ctx context.Context, repo persistence.KnowledgeDocumentRepository, lease persistence.KnowledgeDocumentLease) (resultErr error) {
 	progress := persistence.KnowledgeDocumentProgress{Event: "retry", ErrorCode: "document_work_unavailable", RetryAt: time.Now().UTC().Add(30 * time.Second)}
 	var webhookRecord *persistence.KnowledgeDocumentRecord
+	ctx, pipelineSpan := startKnowledgeDocumentTrace(ctx, repo, lease)
+	defer func() { monitoringmodel.FinishSpan(pipelineSpan, progress.Event, progress.ErrorCode, resultErr) }()
 	defer func() {
 		// A lost response does not release safety state. Persist only through the
 		// still-current fenced lease; never let late completion revive deletion.

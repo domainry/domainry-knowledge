@@ -1337,8 +1337,7 @@ func (s *Store) PublishKnowledgePage(ctx context.Context, libraryID, pageID stri
 		if e = conversationExec(ctx, tx, q, args, e); e != nil {
 			return out, e
 		}
-		q, args, e = query.NewInsertBuilder(s.store.Renderer(), knowledgePageProjectionJobTable).Columns("scope_key", "page_id", "library_id", "runtime_id", "version", "not_before", "lease_until", "fence", "payload_json").Values(libraryScope(a), pageID, libraryID, a.RuntimeID, versionNumber, page.UpdatedAt.UnixMilli(), 0, 0, conversationJSON(job)).Build()
-		if e = conversationExec(ctx, tx, q, args, e); e != nil {
+		if e = s.insertKnowledgePageProjectionJob(ctx, tx, job); e != nil {
 			return out, e
 		}
 		if pathChanged {

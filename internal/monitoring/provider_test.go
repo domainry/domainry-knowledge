@@ -2,6 +2,9 @@ package monitoring
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"testing"
 	"time"
 
@@ -15,6 +18,27 @@ type monitoringPersistenceStub struct {
 
 func (stub monitoringPersistenceStub) KnowledgeMonitoringSnapshot(context.Context, string, time.Time) (monitoringmodel.PersistenceSnapshot, error) {
 	return stub.snapshot, nil
+}
+
+type traceDetailPersistenceStub struct {
+	monitoringPersistenceStub
+	request   monitoringcontract.TraceDetailRequest
+	principal monitoringcontract.TraceDetailPrincipal
+}
+
+func (stub *traceDetailPersistenceStub) KnowledgeTraceDetail(_ context.Context, request monitoringcontract.TraceDetailRequest, principal monitoringcontract.TraceDetailPrincipal) (monitoringcontract.TraceDetail, error) {
+	stub.request, stub.principal = request, principal
+	content := json.RawMessage(`{"state":"indexing"}`)
+	digest := sha256.Sum256(content)
+	return monitoringcontract.TraceDetail{
+		ContractVersion: monitoringcontract.TraceDetailContractVersion,
+		Owner:           request.Owner, OwnerExecutionID: request.OwnerExecutionID, ContentReference: request.ContentReference,
+		SpanKind: request.SpanKind, Title: "Knowledge document pipeline", Redacted: true, RetrievedAt: time.Now().UTC(),
+		Sections: []monitoringcontract.TraceDetailSection{{
+			Key: "state", Label: "State", MediaType: monitoringcontract.TraceDetailMediaTypeJSON, Content: content,
+			PayloadSHA256: hex.EncodeToString(digest[:]), OriginalBytes: int64(len(content)),
+		}},
+	}, nil
 }
 
 func TestProviderPublishesExactKnowledgeInventoryAndSharedWorkerCapacity(t *testing.T) {
@@ -94,5 +118,31 @@ func TestProviderKeepsUnconfiguredDependenciesExplicit(t *testing.T) {
 	}
 	if observation.Descriptor.Topology != "saas" || observation.Dependencies[0].State != monitoringcontract.DependencyNotConfigured || observation.Dependencies[1].State != monitoringcontract.DependencyNotConfigured || observation.Dependencies[2].State != monitoringcontract.DependencyNotConfigured {
 		t.Fatalf("unconfigured dependencies were not explicit: %+v", observation.Dependencies)
+	}
+}
+
+func TestProviderRoutesTraceDetailOnlyToKnowledgeSource(t *testing.T) {
+	source := &traceDetailPersistenceStub{}
+	provider, err := NewProvider(Sources{RuntimeID: "runtime-a", Persistence: source}, "module")
+	if err != nil {
+		t.Fatal(err)
+	}
+	attempt := 1
+	request := monitoringcontract.TraceDetailRequest{
+		ContractVersion: monitoringcontract.TraceDetailContractVersion, Owner: ownerKnowledge, OwnerExecutionID: "knowledgedocument-1",
+		ContentReference: "document:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		SpanKind:         "knowledge", OperationKey: monitoringmodel.KnowledgeDocumentProcessOperation, Attempt: &attempt,
+	}
+	principal := monitoringcontract.TraceDetailPrincipal{WorkspaceID: "workspace-a", SubjectID: "operator", RequestID: "0123456789abcdef0123456789abcdef"}
+	detail, err := provider.ResolveTraceDetail(t.Context(), request, principal)
+	if err != nil || detail.OwnerExecutionID != request.OwnerExecutionID {
+		t.Fatalf("detail=%+v err=%v", detail, err)
+	}
+	if source.request != request || source.principal != principal {
+		t.Fatalf("source request=%+v principal=%+v", source.request, source.principal)
+	}
+	request.Owner = "scheduler"
+	if _, err = provider.ResolveTraceDetail(t.Context(), request, principal); monitoringcontract.TraceDetailErrorCodeOf(err) != monitoringcontract.TraceDetailErrorInvalid {
+		t.Fatalf("foreign owner err=%v", err)
 	}
 }

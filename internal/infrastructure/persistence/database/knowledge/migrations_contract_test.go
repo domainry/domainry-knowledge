@@ -19,9 +19,9 @@ func TestKnowledgeSchemaMigrationContract(t *testing.T) {
 		dialect   dialect.Name
 		checksums []string
 	}{
-		{name: "sqlite", dialect: dialect.SQLite, checksums: []string{"db1d177782f85df65f9d199e383bcb4448b95754e6a0793fe86f14a9b9a8d496", "643943e3b50cac1be7152af5e709126e7554398c976b32e0e09ba0beae385fe7"}},
-		{name: "mysql", dialect: dialect.MySQL, checksums: []string{"452609d0192b2849331ea43b11bfe941ba85c7db6abe127760c1791a2b936089", "68b143901a89475b2d76b38a17ea62e62a6f6dca86b140b1f5867d0682155bc3"}},
-		{name: "postgres", dialect: dialect.Postgres, checksums: []string{"3bd27b03307062a6945c707015eee06c4bc5bb29e8e21bfcbbabfbd66a69ab01", "bdc3c60ce912b5b57e6b8881a947618a7beb208e2c1cbc1a0040f3b34e2c77ce"}},
+		{name: "sqlite", dialect: dialect.SQLite, checksums: []string{"735caae4679f7d4e8fb6a3888ac1ce29deb8345f86a8a5c4349a778a7aa0e862", "643943e3b50cac1be7152af5e709126e7554398c976b32e0e09ba0beae385fe7"}},
+		{name: "mysql", dialect: dialect.MySQL, checksums: []string{"308c11678e227b154108f16ea59d6ba837eec6ab97f961bb4c55fe5f010635ba", "68b143901a89475b2d76b38a17ea62e62a6f6dca86b140b1f5867d0682155bc3"}},
+		{name: "postgres", dialect: dialect.Postgres, checksums: []string{"edbba2d6edcfff70afb84793207852c41387b85f9e7e345b7d246403610aa3d9", "bdc3c60ce912b5b57e6b8881a947618a7beb208e2c1cbc1a0040f3b34e2c77ce"}},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

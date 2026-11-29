@@ -124,6 +124,12 @@ func (s *Store) ClaimKnowledgePageProjection(ctx context.Context, runtimeID, own
 			if casErr := conversationCAS(ctx, tx, q, args, buildErr); casErr != nil {
 				return casErr
 			}
+			q, args, buildErr = query.NewUpdateBuilder(s.store.Renderer(), knowledgePageTable).
+				SetExpression("trace_attempt", query.Add(query.Column("trace_attempt"), query.Value(1))).
+				Where(pageScope(job.Actor, job.PageID)).Build()
+			if casErr := conversationCAS(ctx, tx, q, args, buildErr); casErr != nil {
+				return casErr
+			}
 			out = knowledgesdk.KnowledgePageProjectionWork{Lease: lease, Page: page, Version: version}
 			found = true
 			return nil

@@ -18,6 +18,7 @@ import (
 
 	knowledgesdk "github.com/domainry/domainry-knowledge-sdk"
 	knowledgeprovider "github.com/domainry/domainry-knowledge-sdk/provider"
+	monitoringmodulehost "github.com/domainry/domainry-monitoring-sdk/modulehost"
 )
 
 func TestStandaloneProductComposesIdentityAndKnowledgeModules(t *testing.T) {
@@ -40,6 +41,9 @@ func TestStandaloneProductComposesIdentityAndKnowledgeModules(t *testing.T) {
 	monitoringProvider := host.MonitoringProvider()
 	if monitoringProvider == nil || monitoringProvider.Descriptor().Owner != "knowledge" || monitoringProvider.Descriptor().Topology != "saas" {
 		t.Fatalf("standalone Knowledge monitoring provider is invalid: %+v", monitoringProvider)
+	}
+	if _, ok := monitoringProvider.(monitoringmodulehost.TraceDetailResolver); !ok {
+		t.Fatal("standalone Knowledge monitoring provider does not expose source-owned Trace details")
 	}
 	actions, err := knowledgesdk.AuthorizationActions()
 	if err != nil {

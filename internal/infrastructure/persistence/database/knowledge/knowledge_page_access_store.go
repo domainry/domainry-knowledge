@@ -307,8 +307,7 @@ func (s *Store) queueCurrentPageProjection(ctx context.Context, tx *sql.Tx, page
 	if err = conversationExec(ctx, tx, q, args, err); err != nil {
 		return err
 	}
-	q, args, err = query.NewInsertBuilder(s.store.Renderer(), knowledgePageProjectionJobTable).Columns("scope_key", "page_id", "library_id", "runtime_id", "version", "not_before", "lease_until", "fence", "payload_json").Values(libraryScope(a), page.ID, page.LibraryID, a.RuntimeID, page.PublishedVersion, job.NotBefore.UnixMilli(), 0, 0, conversationJSON(job)).Build()
-	return conversationExec(ctx, tx, q, args, err)
+	return s.insertKnowledgePageProjectionJob(ctx, tx, job)
 }
 
 func (s *Store) SetKnowledgePageAccess(ctx context.Context, libraryID, pageID string, in knowledgesdk.KnowledgePageAccessWrite, a agentsdk.Authority) (out knowledgesdk.KnowledgePageAccessPolicy, err error) {
