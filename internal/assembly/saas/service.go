@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 
 	sharedartifact "github.com/domainry/domainry-foundation/artifact"
 	knowledgesdk "github.com/domainry/domainry-knowledge-sdk"
@@ -24,7 +25,10 @@ import (
 	filestore "github.com/domainry/domainry-knowledge/internal/infrastructure/filestore"
 	store "github.com/domainry/domainry-knowledge/internal/infrastructure/persistence/database/knowledge"
 	"github.com/domainry/domainry-knowledge/internal/infrastructure/persistence/migrationhost"
+	knowledgemonitoring "github.com/domainry/domainry-knowledge/internal/monitoring"
+	"github.com/domainry/domainry-knowledge/internal/monitoringmodel"
 	saashttp "github.com/domainry/domainry-knowledge/internal/transport/http/saas"
+	monitoringmodulehost "github.com/domainry/domainry-monitoring-sdk/modulehost"
 )
 
 type Options struct {
@@ -53,6 +57,8 @@ type Service struct {
 	documents       knowledgesdk.KnowledgeDocumentStorage
 	documentsCloser io.Closer
 	files           knowledgefiles.Service
+	monitoring      monitoringmodulehost.Provider
+	workerRunning   atomic.Bool
 }
 
 func Open(ctx context.Context, options Options) (_ *Service, resultErr error) {
@@ -130,6 +136,13 @@ func Open(ctx context.Context, options Options) (_ *Service, resultErr error) {
 	}
 	service.knowledge = runtime.NewService(options.RuntimeID, knowledgeOptions)
 	service.knowledge.Start(ctx)
+	service.workerRunning.Store(true)
+	service.monitoring, err = knowledgemonitoring.NewProvider(knowledgemonitoring.Sources{
+		RuntimeID: options.RuntimeID, Persistence: repository, Runtime: service.monitoringRuntimeSnapshot,
+	}, "saas")
+	if err != nil {
+		return nil, err
+	}
 	server, err := saashttp.New(saashttp.Dependencies{Audience: options.RuntimeID, ServiceAccessToken: options.ServiceAccessToken, Runtime: runtime, Knowledge: service.knowledge, Retrieval: prepared, Files: service.files, Repository: repository})
 	if err != nil {
 		return nil, err
@@ -155,11 +168,33 @@ func (service *Service) Ready(ctx context.Context) error {
 	return nil
 }
 
+func (service *Service) MonitoringProvider() monitoringmodulehost.Provider {
+	if service == nil {
+		return nil
+	}
+	return service.monitoring
+}
+
+func (service *Service) monitoringRuntimeSnapshot() monitoringmodel.RuntimeSnapshot {
+	if service == nil || service.knowledge == nil {
+		return monitoringmodel.RuntimeSnapshot{}
+	}
+	snapshot := monitoringmodel.RuntimeSnapshot{}
+	if source, ok := service.knowledge.(interface {
+		MonitoringRuntimeSnapshot() monitoringmodel.RuntimeSnapshot
+	}); ok {
+		snapshot = source.MonitoringRuntimeSnapshot()
+	}
+	snapshot.WorkerRunning = service.workerRunning.Load()
+	return snapshot
+}
+
 func (service *Service) Close(context.Context) error {
 	if service == nil {
 		return nil
 	}
 	if service.knowledge != nil {
+		service.workerRunning.Store(false)
 		service.knowledge.Close()
 	}
 	var values []error

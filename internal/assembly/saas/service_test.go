@@ -175,6 +175,30 @@ func TestReadyTracksOwnedDatabase(t *testing.T) {
 		t.Fatal("closed database reported ready")
 	}
 }
+
+func TestHeadlessServiceExposesSourceOwnedMonitoringProvider(t *testing.T) {
+	root := t.TempDir()
+	service, err := Open(t.Context(), Options{
+		RuntimeID: "runtime-a", ServiceAccessToken: "secret-token",
+		Database: sqliteDatabase(filepath.Join(root, "knowledge.db")), StoragePath: filepath.Join(root, "storage"),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer service.Close(t.Context())
+	provider := service.MonitoringProvider()
+	if provider == nil || provider.Descriptor().Owner != "knowledge" || provider.Descriptor().Topology != "saas" {
+		t.Fatalf("monitoring provider=%+v", provider)
+	}
+	observation, err := provider.Observe(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if observation.Descriptor.Owner != "knowledge" || len(observation.Capacities) == 0 || len(observation.Queues) == 0 {
+		t.Fatalf("monitoring observation=%+v", observation)
+	}
+}
+
 func (allowLibraries) ValidateKnowledgeLibraryMember(context.Context, string, agentsdk.Authority) error {
 	return nil
 }

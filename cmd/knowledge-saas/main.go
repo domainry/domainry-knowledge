@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"os"
@@ -20,12 +21,19 @@ import (
 	"github.com/domainry/domainry-foundation/processhost"
 	knowledgecontract "github.com/domainry/domainry-knowledge-sdk/contract"
 	knowledgesaas "github.com/domainry/domainry-knowledge/internal/assembly/saas"
+	monitoringsdk "github.com/domainry/domainry-monitoring-sdk"
+	monitoringcontract "github.com/domainry/domainry-monitoring-sdk/contract"
+	monitoringmodulehost "github.com/domainry/domainry-monitoring-sdk/modulehost"
+	monitoringopenmetrics "github.com/domainry/domainry-monitoring-sdk/openmetrics"
+	monitoringtargethttp "github.com/domainry/domainry-monitoring-sdk/targethttp"
 )
 
 type configuration struct {
 	Address            string
 	RuntimeID          string
 	ServiceAccessToken string
+	OperationsToken    string
+	ServiceVersion     string
 	Database           knowledgesaas.DatabaseOptions
 	StoragePath        string
 	FileStorage        knowledgesaas.FileStorageOptions
@@ -70,6 +78,25 @@ func run() (runErr error) {
 		return fmt.Errorf("open Knowledge SaaS: %w", err)
 	}
 	defer service.Close(context.Background())
+	monitoringProvider := service.MonitoringProvider()
+	if monitoringProvider == nil {
+		return errors.New("Knowledge SaaS monitoring provider is unavailable")
+	}
+	monitoringHost := standaloneMonitoringHost{
+		identity: monitoringcontract.Identity{ServiceName: "domainry-knowledge-saas", ServiceVersion: config.ServiceVersion},
+		provider: monitoringProvider,
+	}
+	if err = observability.RegisterMetricsProvider(processhost.MetricsProviderFunc(func(metricsCtx context.Context, writer io.Writer) error {
+		return monitoringopenmetrics.WriteHost(metricsCtx, writer, config.RuntimeID, monitoringHost)
+	})); err != nil {
+		return err
+	}
+	monitoringTarget, err := monitoringtargethttp.New(monitoringtargethttp.Config{
+		Application: monitoringsdk.ApplicationRef{RuntimeID: config.RuntimeID}, Host: monitoringHost, Token: config.OperationsToken,
+	})
+	if err != nil {
+		return err
+	}
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /live", func(writer http.ResponseWriter, _ *http.Request) {
@@ -84,7 +111,7 @@ func run() (runErr error) {
 	})
 	mux.Handle("/", service.Handler())
 	server := &http.Server{
-		Addr: config.Address, Handler: observability.Handler("public", mux),
+		Addr: config.Address, Handler: knowledgeSaaSHTTPHandler(mux, monitoringTarget.Routes(), observability),
 		ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second,
 		WriteTimeout: 30 * time.Second, IdleTimeout: 60 * time.Second,
 		MaxHeaderBytes: 1 << 20,
@@ -110,6 +137,37 @@ func run() (runErr error) {
 		defer cancel()
 		return server.Shutdown(shutdown)
 	}
+}
+
+type standaloneMonitoringHost struct {
+	identity monitoringcontract.Identity
+	provider monitoringmodulehost.Provider
+}
+
+func (host standaloneMonitoringHost) Identity() monitoringcontract.Identity { return host.identity }
+func (host standaloneMonitoringHost) Providers() []monitoringmodulehost.Provider {
+	return []monitoringmodulehost.Provider{host.provider}
+}
+
+func knowledgeSaaSHTTPHandler(public, operations http.Handler, observability *processhost.Host) http.Handler {
+	if public == nil {
+		public = http.NotFoundHandler()
+	}
+	if operations == nil {
+		operations = http.NotFoundHandler()
+	}
+	if observability != nil {
+		public = observability.Handler("public", public)
+		operations = observability.Handler("ops", operations)
+	}
+	return http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
+		switch request.URL.Path {
+		case "/metrics", monitoringsdk.InternalDescriptorPath, monitoringsdk.InternalSnapshotPath:
+			operations.ServeHTTP(response, request)
+		default:
+			public.ServeHTTP(response, request)
+		}
+	})
 }
 
 func loadConfiguration(getenv func(string) string) (configuration, error) {
@@ -170,6 +228,8 @@ func loadConfiguration(getenv func(string) string) (configuration, error) {
 		Address:            value("KNOWLEDGE_SAAS_HTTP_ADDR", "127.0.0.1:8093"),
 		RuntimeID:          value("KNOWLEDGE_RUNTIME_ID", "knowledge"),
 		ServiceAccessToken: strings.TrimSpace(getenv("KNOWLEDGE_SERVICE_ACCESS_TOKEN")),
+		OperationsToken:    strings.TrimSpace(getenv("KNOWLEDGE_OPERATIONS_ACCESS_TOKEN")),
+		ServiceVersion:     value("DOMAINRY_SERVICE_VERSION", "dev"),
 		Database: knowledgesaas.DatabaseOptions{
 			Driver: databaseDriver, Path: value("KNOWLEDGE_DATABASE_PATH", "data/knowledge-saas.db"),
 			DSN: strings.TrimSpace(getenv("KNOWLEDGE_DATABASE_DSN")), Schema: value("KNOWLEDGE_DATABASE_SCHEMA", "public"),
@@ -186,6 +246,9 @@ func loadConfiguration(getenv func(string) string) (configuration, error) {
 	}
 	if result.ServiceAccessToken == "" {
 		return configuration{}, errors.New("KNOWLEDGE_SERVICE_ACCESS_TOKEN is required")
+	}
+	if result.OperationsToken == "" {
+		return configuration{}, errors.New("KNOWLEDGE_OPERATIONS_ACCESS_TOKEN is required")
 	}
 	if databaseDriver != "sqlite" && databaseDriver != "postgres" {
 		return configuration{}, errors.New("KNOWLEDGE_DATABASE_DRIVER must be sqlite or postgres")
