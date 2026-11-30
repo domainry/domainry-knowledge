@@ -21,7 +21,7 @@ require (
 require (
 	github.com/aws/smithy-go v1.28.1
 	github.com/domainry/domainry-audit-sdk v0.1.23
-	github.com/domainry/domainry-foundation v0.2.35
+	github.com/domainry/domainry-foundation v0.2.37
 	github.com/domainry/domainry-identity-sdk v0.1.46
 	github.com/domainry/domainry-knowledge-sdk v0.1.47
 	go.opentelemetry.io/otel v1.45.0
