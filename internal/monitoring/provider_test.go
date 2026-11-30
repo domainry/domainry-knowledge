@@ -72,7 +72,7 @@ func TestProviderPublishesExactKnowledgeInventoryAndSharedWorkerCapacity(t *test
 	assertKeys(t, descriptor.QueueKeys, []string{queueIndex, queueIngest})
 	assertKeys(t, descriptor.DependencyKeys, []string{dependencyModelProvider, dependencyObjectStore, dependencyVectorStore})
 	assertKeys(t, descriptor.SLOKeys, []string{sloIndexCompletion, sloSearchLatency})
-	assertKeys(t, descriptor.ControlKeys, []string{controlPause, controlResume, controlRetry})
+	assertKeys(t, descriptor.ControlKeys, []string{})
 
 	observation, err := provider.Observe(t.Context())
 	if err != nil {

@@ -25,9 +25,6 @@ const (
 	dependencyVectorStore         = "knowledge.vector_store"
 	sloIndexCompletion            = "knowledge.index_completion"
 	sloSearchLatency              = "knowledge.search_latency"
-	controlPause                  = "knowledge.pause"
-	controlResume                 = "knowledge.resume"
-	controlRetry                  = "knowledge.retry"
 	freshnessSeconds        int64 = 30
 )
 
@@ -64,7 +61,6 @@ func NewProvider(sources Sources, topology string) (*Provider, error) {
 		QueueKeys:      []string{queueIndex, queueIngest},
 		DependencyKeys: []string{dependencyModelProvider, dependencyObjectStore, dependencyVectorStore},
 		SLOKeys:        []string{sloIndexCompletion, sloSearchLatency},
-		ControlKeys:    []string{controlPause, controlResume, controlRetry},
 	})
 	return &Provider{sources: sources, descriptor: descriptor, now: func() time.Time { return time.Now().UTC() }}, nil
 }
@@ -124,11 +120,7 @@ func (provider *Provider) Observe(ctx context.Context) (monitoringcontract.Owner
 		SLOInputs: []monitoringcontract.SLOInput{
 			indexCompletionSLO(persistence, observedAt), searchLatencySLO(persistence.Search, observedAt),
 		},
-		Controls: []monitoringcontract.ControlDescriptor{
-			{Key: controlPause, Label: "Pause Knowledge pipeline", Effect: "write", Risk: "medium", Permission: "knowledge.operations.pause"},
-			{Key: controlResume, Label: "Resume Knowledge pipeline", Effect: "write", Risk: "medium", Permission: "knowledge.operations.resume"},
-			{Key: controlRetry, Label: "Retry failed Knowledge work", Effect: "write", Risk: "high", Permission: "knowledge.operations.retry"},
-		},
+		Controls: []monitoringcontract.ControlDescriptor{},
 	}
 	observation.Status = knowledgeStatus(observation)
 	return observation.Normalize(), nil
