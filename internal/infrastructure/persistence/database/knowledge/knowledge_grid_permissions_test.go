@@ -75,7 +75,7 @@ func TestGridPermissionsRedactReadExportAndDerivedFieldsByRole(t *testing.T) {
 		t.Fatal(err)
 	}
 	body := knowledgesdk.PageContent{ContentSchemaVersion: normalized.ContentSchemaVersion, Content: normalized.Content, ContentSHA256: normalized.ContentSHA256, PlainText: normalized.PlainText, Summary: normalized.Summary}
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "bob", RoleKey: "member"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "bob", RoleKey: "member"}
 
 	readerBody, readerAccess, err := redactGridBody(body, agentsdk.KnowledgeLibrary{Role: "reader"}, authority)
 	if err != nil {
@@ -122,7 +122,7 @@ func TestGridPermissionsRedactReadExportAndDerivedFieldsByRole(t *testing.T) {
 func TestGridPermissionsAuthorizeSemanticWrites(t *testing.T) {
 	root := decodeGridTestBody(t, restrictedGridFixture())
 	library := agentsdk.KnowledgeLibrary{Role: "editor"}
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "bob", RoleKey: "member"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "bob", RoleKey: "member"}
 	allowed := []knowledgesdk.KnowledgePageNativeOperation{{ID: "public-write", Target: knowledgesdk.KnowledgeNativeTargetCell, TargetID: "public", ParentID: "status", Action: knowledgesdk.KnowledgeNativeOperationUpsert, Value: nativeValue(t, "完成")}}
 	if err := authorizeGridOperations(root, allowed, library, authority); err != nil {
 		t.Fatalf("editor could not write an allowed cell: %v", err)
@@ -158,8 +158,8 @@ func TestKnowledgePageGridPermissionsAreEnforcedAtStoreBoundary(t *testing.T) {
 		t.Fatal(err)
 	}
 	page = publishPageFixture(t, store, manager, library, page, "permission-grid-publish")
-	bob := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, WorkspaceID: manager.WorkspaceID, UserID: "bob", RoleKey: "member"}
-	carol := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, WorkspaceID: manager.WorkspaceID, UserID: "carol", RoleKey: "member"}
+	bob := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, TenantID: manager.TenantID, UserID: "bob", RoleKey: "member"}
+	carol := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, TenantID: manager.TenantID, UserID: "carol", RoleKey: "member"}
 
 	readerView, err := store.KnowledgePage(t.Context(), library.ID, page.Page.ID, false, bob)
 	if err != nil {

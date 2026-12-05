@@ -51,10 +51,10 @@ var idPattern = regexp.MustCompile(`^att_[a-f0-9]{32}$`)
 var hashPattern = regexp.MustCompile(`^[a-f0-9]{64}$`)
 
 func (f *Files) owner(a agentsdk.Authority) (*os.Root, error) {
-	if !a.Known || strings.TrimSpace(a.RuntimeID) == "" || strings.TrimSpace(a.WorkspaceID) == "" || strings.TrimSpace(a.UserID) == "" || len(a.RuntimeID) > 255 || len(a.WorkspaceID) > 255 || len(a.UserID) > 255 {
+	if !a.Known || strings.TrimSpace(a.RuntimeID) == "" || strings.TrimSpace(a.TenantID) == "" || strings.TrimSpace(a.UserID) == "" || len(a.RuntimeID) > 255 || len(a.TenantID) > 255 || len(a.UserID) > 255 {
 		return nil, failure("forbidden", "attachment_storage_denied")
 	}
-	raw, _ := json.Marshal([]string{a.RuntimeID, a.WorkspaceID, a.UserID})
+	raw, _ := json.Marshal([]string{a.RuntimeID, a.TenantID, a.UserID})
 	key := hash(raw)
 	if err := f.root.Mkdir(key, 0700); err != nil && !errors.Is(err, os.ErrExist) {
 		return nil, failure("unavailable", "attachment_storage_unavailable")

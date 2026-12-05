@@ -9,14 +9,14 @@ import (
 )
 
 type singleDatasourceCatalog struct {
-	runtimeID, workspaceID string
-	source                 knowledgeprovider.Source
-	definition             knowledgesdk.KnowledgeDatasourceDefinition
+	runtimeID, tenantID string
+	source              knowledgeprovider.Source
+	definition          knowledgesdk.KnowledgeDatasourceDefinition
 }
 
-func newSingleDatasourceCatalog(runtimeID, workspaceID string, source knowledgeprovider.Source) *singleDatasourceCatalog {
+func newSingleDatasourceCatalog(runtimeID, tenantID string, source knowledgeprovider.Source) *singleDatasourceCatalog {
 	return &singleDatasourceCatalog{
-		runtimeID: runtimeID, workspaceID: workspaceID, source: source,
+		runtimeID: runtimeID, tenantID: tenantID, source: source,
 		definition: knowledgesdk.KnowledgeDatasourceDefinition{Key: "primary", Name: "主知识索引", Description: "Knowledge SaaS 配置的真实知识检索与文档索引后端", SourceID: source.KnowledgeDocumentSourceIdentity()},
 	}
 }
@@ -25,7 +25,7 @@ func (catalog *singleDatasourceCatalog) KnowledgeDatasources(ctx context.Context
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if scope.RuntimeID != catalog.runtimeID || scope.WorkspaceID != catalog.workspaceID {
+	if scope.RuntimeID != catalog.runtimeID || scope.TenantID != catalog.tenantID {
 		return nil, fmt.Errorf("knowledge datasource scope mismatch")
 	}
 	return []knowledgesdk.KnowledgeDatasourceDefinition{catalog.definition}, nil
@@ -35,7 +35,7 @@ func (catalog *singleDatasourceCatalog) OpenKnowledgeDatasource(ctx context.Cont
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	if key != catalog.definition.Key || scope.RuntimeID != catalog.runtimeID || scope.WorkspaceID != catalog.workspaceID || scope.LibraryID == "" {
+	if key != catalog.definition.Key || scope.RuntimeID != catalog.runtimeID || scope.TenantID != catalog.tenantID || scope.LibraryID == "" {
 		return nil, fmt.Errorf("knowledge datasource unavailable")
 	}
 	return catalog.source, nil

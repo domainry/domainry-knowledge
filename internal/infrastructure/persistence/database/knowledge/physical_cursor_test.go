@@ -55,7 +55,7 @@ func TestKnowledgePageCommentsUsePhysicalIDCursor(t *testing.T) {
 
 func TestKnowledgeLibrariesUsePhysicalIDCursor(t *testing.T) {
 	store, _ := openSubjectKnowledgeStore(t)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "library-cursor-runtime", WorkspaceID: "library-cursor-workspace", UserID: "alice", RoleKey: "editor"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "library-cursor-runtime", TenantID: "library-cursor-tenant", UserID: "alice", RoleKey: "editor"}
 	first, err := store.CreateKnowledgeLibrary(t.Context(), agentsdk.KnowledgeLibraryCreate{ClientID: "library-cursor-1", Kind: "shared", Name: "资料库一"}, authority)
 	if err != nil {
 		t.Fatal(err)
@@ -79,10 +79,10 @@ func TestKnowledgeLibrariesUsePhysicalIDCursor(t *testing.T) {
 	}
 }
 
-func TestKnowledgeWorkspaceLibrariesListsMetadataWithoutInventingMembership(t *testing.T) {
+func TestKnowledgeTenantLibrariesListsMetadataWithoutInventingMembership(t *testing.T) {
 	store, _ := openSubjectKnowledgeStore(t)
-	alice := agentsdk.Authority{Known: true, RuntimeID: "catalog-runtime", WorkspaceID: "catalog-workspace", UserID: "alice"}
-	bob := agentsdk.Authority{Known: true, RuntimeID: "catalog-runtime", WorkspaceID: "catalog-workspace", UserID: "bob"}
+	alice := agentsdk.Authority{Known: true, RuntimeID: "catalog-runtime", TenantID: "catalog-tenant", UserID: "alice"}
+	bob := agentsdk.Authority{Known: true, RuntimeID: "catalog-runtime", TenantID: "catalog-tenant", UserID: "bob"}
 	first, err := store.CreateKnowledgeLibrary(t.Context(), agentsdk.KnowledgeLibraryCreate{ClientID: "catalog-alice", Kind: "shared", Name: "Alice library"}, alice)
 	if err != nil {
 		t.Fatal(err)
@@ -96,17 +96,17 @@ func TestKnowledgeWorkspaceLibrariesListsMetadataWithoutInventingMembership(t *t
 	if err != nil || len(visible.Items) != 1 || visible.Items[0].ID != first.ID {
 		t.Fatalf("alice-visible=%+v err=%v", visible, err)
 	}
-	page, err := store.KnowledgeWorkspaceLibraries(t.Context(), alice.RuntimeID, alice.WorkspaceID, "", 1)
+	page, err := store.KnowledgeTenantLibraries(t.Context(), alice.RuntimeID, alice.TenantID, "", 1)
 	if err != nil || len(page.Items) != 1 || page.Items[0].ID != first.ID || page.Items[0].Role != "" || page.Complete {
 		t.Fatalf("first catalog page=%+v err=%v", page, err)
 	}
 	requirePhysicalCursor(t, page.NextAfter, first.ID)
-	page, err = store.KnowledgeWorkspaceLibraries(t.Context(), alice.RuntimeID, alice.WorkspaceID, page.NextAfter, 1)
+	page, err = store.KnowledgeTenantLibraries(t.Context(), alice.RuntimeID, alice.TenantID, page.NextAfter, 1)
 	if err != nil || len(page.Items) != 1 || page.Items[0].ID != second.ID || page.Items[0].Role != "" || !page.Complete {
 		t.Fatalf("second catalog page=%+v err=%v", page, err)
 	}
-	if other, listErr := store.KnowledgeWorkspaceLibraries(t.Context(), alice.RuntimeID, "other-workspace", "", 50); listErr != nil || len(other.Items) != 0 {
-		t.Fatalf("cross-workspace catalog=%+v err=%v", other, listErr)
+	if other, listErr := store.KnowledgeTenantLibraries(t.Context(), alice.RuntimeID, "other-tenant", "", 50); listErr != nil || len(other.Items) != 0 {
+		t.Fatalf("cross-tenant catalog=%+v err=%v", other, listErr)
 	}
 }
 
@@ -176,7 +176,7 @@ func TestKnowledgeDocumentsUsePhysicalIDCursor(t *testing.T) {
 	store, authority, library, _ := pageFixture(t)
 	source := conversationHash([]string{"document-cursor-source", library.ID})
 	if err := store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{
-		RuntimeID: authority.RuntimeID, WorkspaceID: authority.WorkspaceID, LibraryID: library.ID,
+		RuntimeID: authority.RuntimeID, TenantID: authority.TenantID, LibraryID: library.ID,
 	}, source); err != nil {
 		t.Fatal(err)
 	}

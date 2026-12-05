@@ -51,14 +51,14 @@ func NewKnowledge(c KnowledgeConfig, adapterFactory knowledgeprovider.AdapterFac
 	if c.DocumentPermissionIDs != nil {
 		var permissionErr error
 		c.DocumentPermissionIDs, permissionErr = normalizedKnowledgeQueryPermissions(c.DocumentPermissionIDs)
-		if permissionErr != nil || len(c.DocumentPermissionIDs) == 0 || len(c.DocumentPermissionIDs) > 256 || knowledgeQueryPermissionBytes(c.DocumentPermissionIDs) > 8192 || c.PermissionIDs != nil || c.AuthorizeWorkspace != nil {
+		if permissionErr != nil || len(c.DocumentPermissionIDs) == 0 || len(c.DocumentPermissionIDs) > 256 || knowledgeQueryPermissionBytes(c.DocumentPermissionIDs) > 8192 || c.PermissionIDs != nil || c.AuthorizeTenant != nil {
 			return nil, fmt.Errorf("fixed document permissions must be nonempty and cannot use dynamic authority policy")
 		}
 	}
 	if c.ReadPermissionIDs != nil {
 		var permissionErr error
 		c.ReadPermissionIDs, permissionErr = normalizedKnowledgeQueryPermissions(c.ReadPermissionIDs)
-		if permissionErr != nil || len(c.ReadPermissionIDs) == 0 || len(c.ReadPermissionIDs) > knowledgeQueryPermissionMaximumIDs || knowledgeQueryPermissionBytes(c.ReadPermissionIDs) > knowledgeQueryPermissionMaximumBytes || c.PermissionIDs != nil || c.AuthorizeWorkspace != nil {
+		if permissionErr != nil || len(c.ReadPermissionIDs) == 0 || len(c.ReadPermissionIDs) > knowledgeQueryPermissionMaximumIDs || knowledgeQueryPermissionBytes(c.ReadPermissionIDs) > knowledgeQueryPermissionMaximumBytes || c.PermissionIDs != nil || c.AuthorizeTenant != nil {
 			return nil, fmt.Errorf("fixed read permissions must be nonempty and cannot use dynamic authority policy")
 		}
 	}
@@ -180,7 +180,7 @@ func validKnowledgeRecordKind(value string) bool {
 }
 
 func (k *Knowledge) connection() connector.Connection {
-	c := connector.Connection{Key: "knowledge_primary", WorkspaceID: k.config.WorkspaceID, ConnectorKey: httpapi.ConnectorKey, ProviderKey: httpapi.ProviderKey, Config: map[string]any{"base_url": k.config.BaseURL, "team_id": k.config.TeamID, "kb_id": k.config.KBID}}
+	c := connector.Connection{Key: "knowledge_primary", TenantID: k.config.WorkspaceID, ConnectorKey: httpapi.ConnectorKey, ProviderKey: httpapi.ProviderKey, Config: map[string]any{"base_url": k.config.BaseURL, "team_id": k.config.TeamID, "kb_id": k.config.KBID}}
 	if k.config.DocumentPermissionIDs != nil {
 		c.Config["document_permission_ids"] = slices.Clone(k.config.DocumentPermissionIDs)
 	}
@@ -245,8 +245,8 @@ func (g knowledgeGateway) Call(ctx context.Context, request connector.CallReques
 		ids = slices.Clone(g.permissionIDs)
 		request.Connection.Config["document_permission_ids"] = slices.Clone(ids)
 	}
-	request.Connection.WorkspaceID = a.WorkspaceID
-	request.Principal = connector.Principal{IsAuthenticated: true, UserID: a.UserID, WorkspaceID: a.WorkspaceID}
+	request.Connection.TenantID = a.TenantID
+	request.Principal = connector.Principal{IsAuthenticated: true, UserID: a.UserID, TenantID: a.TenantID}
 	request.Secrets = map[string]string{"api_key": k.config.APIKey}
 	if k.config.ReadPermissionIDs != nil || k.config.DocumentPermissionIDs != nil || k.config.PermissionIDs != nil {
 		request.Connection.Config["permission_ids_by_user"] = map[string][]string{a.UserID: ids}

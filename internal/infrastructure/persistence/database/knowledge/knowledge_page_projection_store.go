@@ -14,7 +14,7 @@ import (
 )
 
 func knowledgePageProjectionDocumentID(a agentsdk.Authority, pageID string) (string, error) {
-	return entityid.Derive("kdoc", "knowledge.page_projection_document", a.RuntimeID, a.WorkspaceID, pageID)
+	return entityid.Derive("kdoc", "knowledge.page_projection_document", a.RuntimeID, a.TenantID, pageID)
 }
 
 func knowledgePageProjectionRemoteID(sourceID string, authority agentsdk.Authority, pageID string, version, accessRevision, generation int64, sha256 string) string {
@@ -110,7 +110,7 @@ func (s *Store) ClaimKnowledgePageProjection(ctx context.Context, runtimeID, own
 			permissionID := knowledgePagePermissionToken(job.Actor, job.PageID)
 			job.Fence = rowFence + 1
 			job.LeaseUntil = now.UTC().Add(ttl).Truncate(time.Millisecond)
-			lease := knowledgesdk.KnowledgePageProjectionLease{RuntimeID: runtimeID, WorkspaceID: job.Actor.WorkspaceID, LibraryID: job.LibraryID, PageID: job.PageID, Version: job.Version, AccessRevision: job.AccessRevision, PermissionID: permissionID, Owner: owner, Token: job.Fence, ExpiresAt: job.LeaseUntil, Actor: job.Actor}
+			lease := knowledgesdk.KnowledgePageProjectionLease{RuntimeID: runtimeID, TenantID: job.Actor.TenantID, LibraryID: job.LibraryID, PageID: job.PageID, Version: job.Version, AccessRevision: job.AccessRevision, PermissionID: permissionID, Owner: owner, Token: job.Fence, ExpiresAt: job.LeaseUntil, Actor: job.Actor}
 			q, args, buildErr = query.NewUpdateBuilder(s.store.Renderer(), knowledgePageProjectionJobTable).
 				Set("fence", job.Fence).Set("lease_until", job.LeaseUntil.UnixMilli()).Set("payload_json", conversationJSON(job)).
 				Where(query.And(

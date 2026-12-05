@@ -25,7 +25,7 @@ func TestLibraryOriginalIsolationAndDurableDeletionFence(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { f.Close() }()
-	scope := agentsdk.KnowledgeDocumentStorageScope{RuntimeID: "runtime", WorkspaceID: "workspace", LibraryID: "klib_" + strings.Repeat("a", 32)}
+	scope := agentsdk.KnowledgeDocumentStorageScope{RuntimeID: "runtime", TenantID: "tenant", LibraryID: "klib_" + strings.Repeat("a", 32)}
 	id, raw := "kdoc_"+strings.Repeat("b", 32), []byte("shared immutable original")
 	ref, err := f.PutKnowledgeDocumentContent(t.Context(), scope, id, digest(raw), int64(len(raw)), bytes.NewReader(raw))
 	if err != nil {
@@ -49,9 +49,9 @@ func TestLibraryOriginalIsolationAndDurableDeletionFence(t *testing.T) {
 		t.Fatal("cross-library original read")
 	}
 	other = scope
-	other.WorkspaceID = "other"
+	other.TenantID = "other"
 	if _, err = f.OpenKnowledgeDocumentContent(t.Context(), other, id, ref, digest(raw), int64(len(raw))); err == nil {
-		t.Fatal("cross-workspace original read")
+		t.Fatal("cross-tenant original read")
 	}
 	if err = f.DeleteKnowledgeDocumentContent(t.Context(), scope, id); err != nil {
 		t.Fatal(err)
@@ -75,7 +75,7 @@ func TestLibraryOriginalChunkUploadResumesAndPublishesAtomically(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	scope := agentsdk.KnowledgeDocumentStorageScope{RuntimeID: "runtime", WorkspaceID: "workspace", LibraryID: "klib_" + strings.Repeat("d", 32)}
+	scope := agentsdk.KnowledgeDocumentStorageScope{RuntimeID: "runtime", TenantID: "tenant", LibraryID: "klib_" + strings.Repeat("d", 32)}
 	id := "kdoc_" + strings.Repeat("e", 32)
 	raw := bytes.Repeat([]byte("chunked-original-"), int(2*agentsdk.KnowledgeDocumentUploadChunkBytes/17)+2)
 	first := raw[:agentsdk.KnowledgeDocumentUploadChunkBytes]
@@ -134,7 +134,7 @@ func TestLibraryOriginalKeepsImmutableVersionsBehindStableDocumentID(t *testing.
 		t.Fatal(err)
 	}
 	defer f.Close()
-	scope := agentsdk.KnowledgeDocumentStorageScope{RuntimeID: "runtime", WorkspaceID: "workspace", LibraryID: "klib_" + strings.Repeat("1", 32)}
+	scope := agentsdk.KnowledgeDocumentStorageScope{RuntimeID: "runtime", TenantID: "tenant", LibraryID: "klib_" + strings.Repeat("1", 32)}
 	id := "kdoc_" + strings.Repeat("2", 32)
 	first, second := []byte("published version one"), []byte("published version two")
 	firstRef, err := f.PutKnowledgeDocumentContent(t.Context(), scope, id, digest(first), int64(len(first)), bytes.NewReader(first))

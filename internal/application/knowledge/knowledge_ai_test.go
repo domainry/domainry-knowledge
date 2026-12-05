@@ -58,7 +58,7 @@ func (provider *aiTestProvider) GenerateKnowledgeAI(_ context.Context, _ knowled
 }
 
 func TestKnowledgeAIWorkerRechecksAuthorizationAfterProviderAndRejectsResult(t *testing.T) {
-	authority := knowledgesdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}
+	authority := knowledgesdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}
 	base := &pageAuthorizationRepository{
 		library: knowledgesdk.KnowledgeLibrary{ID: "klib_test", Role: "reader"},
 		page:    knowledgesdk.KnowledgePageView{Page: knowledgesdk.KnowledgePage{ID: "kpage_test", LibraryID: "klib_test", State: "active"}},

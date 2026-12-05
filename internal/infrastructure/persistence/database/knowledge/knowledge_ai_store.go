@@ -157,10 +157,10 @@ func (s *Store) CreateKnowledgeAIExecution(ctx context.Context, libraryID, pageI
 			State: knowledgesdk.KnowledgeAIExecutionPending, Revision: 1, Source: source, CreatedByUserID: a.UserID, CreatedAt: now, UpdatedAt: now,
 		}
 		statement, args, buildErr := query.NewInsertBuilder(s.store.Renderer(), knowledgeAIExecutionTable).Columns(
-			"scope_key", "execution_id", "library_id", "page_id", "runtime_id", "workspace_id", "user_id", "session_id",
+			"scope_key", "execution_id", "library_id", "page_id", "runtime_id", "tenant_id", "user_id", "session_id",
 			"state", "revision", "attempt", "not_before", "lease_until", "fence", "updated_at", "request_key", "request_hash", "payload_json",
 		).Values(
-			libraryScope(a), id, libraryID, pageID, a.RuntimeID, a.WorkspaceID, a.UserID, in.SessionID,
+			libraryScope(a), id, libraryID, pageID, a.RuntimeID, a.TenantID, a.UserID, in.SessionID,
 			execution.State, execution.Revision, 0, now.UnixMilli(), 0, 0, now.UnixMilli(), requestKey, conversationHash(in), conversationJSON(execution),
 		).Build()
 		if readErr = conversationExec(ctx, tx, statement, args, buildErr); readErr != nil {
@@ -242,7 +242,7 @@ func (s *Store) ClaimKnowledgeAIExecution(ctx context.Context, runtimeID string,
 	}
 	now = now.UTC().Truncate(time.Millisecond)
 	err = s.transaction(ctx, func(tx *sql.Tx) error {
-		statement, args, buildErr := query.NewSelectBuilder(s.store.Renderer(), knowledgeAIExecutionTable).Columns("scope_key", "workspace_id", "user_id", "session_id", "payload_json", "fence").Where(query.And(
+		statement, args, buildErr := query.NewSelectBuilder(s.store.Renderer(), knowledgeAIExecutionTable).Columns("scope_key", "tenant_id", "user_id", "session_id", "payload_json", "fence").Where(query.And(
 			query.Equal("runtime_id", runtimeID), query.In("state", knowledgesdk.KnowledgeAIExecutionPending, knowledgesdk.KnowledgeAIExecutionRunning),
 			query.LessThanOrEqual("not_before", now.UnixMilli()), query.LessThanOrEqual("lease_until", now.UnixMilli()),
 		)).OrderBy(query.Ascending("not_before"), query.Ascending("execution_id")).Limit(1).Build()
@@ -250,9 +250,9 @@ func (s *Store) ClaimKnowledgeAIExecution(ctx context.Context, runtimeID string,
 			return buildErr
 		}
 		var raw []byte
-		var workspaceID, userID, sessionID string
+		var tenantID, userID, sessionID string
 		var fence int64
-		if scanErr := tx.QueryRowContext(ctx, statement, args...).Scan(&out.ScopeKey, &workspaceID, &userID, &sessionID, &raw, &fence); errors.Is(scanErr, sql.ErrNoRows) {
+		if scanErr := tx.QueryRowContext(ctx, statement, args...).Scan(&out.ScopeKey, &tenantID, &userID, &sessionID, &raw, &fence); errors.Is(scanErr, sql.ErrNoRows) {
 			return nil
 		} else if scanErr != nil {
 			return scanErr
@@ -260,7 +260,7 @@ func (s *Store) ClaimKnowledgeAIExecution(ctx context.Context, runtimeID string,
 		if readErr := unmarshalDurableJSON(raw, &out.Execution); readErr != nil {
 			return readErr
 		}
-		out.Authority = knowledgesdk.Authority{Known: true, RuntimeID: runtimeID, WorkspaceID: workspaceID, UserID: userID}
+		out.Authority = knowledgesdk.Authority{Known: true, RuntimeID: runtimeID, TenantID: tenantID, UserID: userID}
 		out.SessionID, out.Fence, out.LeaseExpiresAt = sessionID, fence+1, now.Add(leaseDuration).UTC().Truncate(time.Millisecond)
 		out.Execution.State, out.Execution.Revision, out.Execution.Attempt, out.Execution.UpdatedAt = knowledgesdk.KnowledgeAIExecutionRunning, out.Execution.Revision+1, out.Execution.Attempt+1, now
 		statement, args, buildErr = query.NewUpdateBuilder(s.store.Renderer(), knowledgeAIExecutionTable).Set("state", out.Execution.State).Set("revision", out.Execution.Revision).Set("attempt", out.Execution.Attempt).Set("lease_until", out.LeaseExpiresAt.UnixMilli()).Set("fence", out.Fence).Set("updated_at", now.UnixMilli()).Set("payload_json", conversationJSON(out.Execution)).Where(query.And(knowledgeAIExecutionScope(out.ScopeKey, out.Execution.ID), query.Equal("fence", fence))).Build()
@@ -274,7 +274,7 @@ func (s *Store) ClaimKnowledgeAIExecution(ctx context.Context, runtimeID string,
 }
 
 func (s *Store) ReadKnowledgeAIExecutionSource(ctx context.Context, work knowledgesdk.KnowledgeAIExecutionWork, a knowledgesdk.Authority) (out knowledgesdk.KnowledgeAIGenerationInput, err error) {
-	if conversationAuthority(a) != nil || libraryScope(a) != work.ScopeKey || a.RuntimeID != work.Authority.RuntimeID || a.WorkspaceID != work.Authority.WorkspaceID || a.UserID != work.Authority.UserID {
+	if conversationAuthority(a) != nil || libraryScope(a) != work.ScopeKey || a.RuntimeID != work.Authority.RuntimeID || a.TenantID != work.Authority.TenantID || a.UserID != work.Authority.UserID {
 		return out, conversationError("forbidden", "ai_execution_authority_invalid")
 	}
 	err = s.transaction(ctx, func(tx *sql.Tx) error {

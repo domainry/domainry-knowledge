@@ -11,7 +11,7 @@ import (
 )
 
 func (s *Store) KnowledgeDatasourceBinding(ctx context.Context, scope agentsdk.KnowledgeDocumentStorageScope) (out persistence.KnowledgeDatasourceBinding, found bool, err error) {
-	a := agentsdk.Authority{Known: true, RuntimeID: scope.RuntimeID, WorkspaceID: scope.WorkspaceID, UserID: "_host"}
+	a := agentsdk.Authority{Known: true, RuntimeID: scope.RuntimeID, TenantID: scope.TenantID, UserID: "_host"}
 	if conversationAuthority(a) != nil || !validLibraryID(scope.LibraryID) {
 		return out, false, conversationError("bad_request", "document_source_invalid")
 	}
@@ -138,5 +138,5 @@ func (s *Store) queueUnindexedLibraryPages(ctx context.Context, tx *sql.Tx, id s
 }
 
 func documentScopeForLibrary(id string, a agentsdk.Authority) agentsdk.KnowledgeDocumentStorageScope {
-	return agentsdk.KnowledgeDocumentStorageScope{RuntimeID: a.RuntimeID, WorkspaceID: a.WorkspaceID, LibraryID: id}
+	return agentsdk.KnowledgeDocumentStorageScope{RuntimeID: a.RuntimeID, TenantID: a.TenantID, LibraryID: id}
 }

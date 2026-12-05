@@ -117,7 +117,7 @@ func TestSpreadsheetProtectedRangesAuthorizeSemanticOperations(t *testing.T) {
 		t.Fatal(err)
 	}
 	editor := agentsdk.KnowledgeLibrary{Role: "editor"}
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "bob", RoleKey: "member"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "bob", RoleKey: "member"}
 	allowed := []knowledgesdk.KnowledgePageNativeOperation{{ID: "outside", Target: knowledgesdk.KnowledgeNativeTargetCell, TargetID: "0:0", ParentID: "sheet-1", Action: knowledgesdk.KnowledgeNativeOperationUpsert, Value: nativeValue(t, map[string]any{"v": "可编辑"})}}
 	if err = authorizeSpreadsheetOperations(root, allowed, editor, authority); err != nil {
 		t.Fatalf("unprotected cell rejected: %v", err)
@@ -148,7 +148,7 @@ func TestSpreadsheetProtectedRangesAreEnforcedAtStoreBoundary(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	carol := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, WorkspaceID: manager.WorkspaceID, UserID: "carol", RoleKey: "member"}
+	carol := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, TenantID: manager.TenantID, UserID: "carol", RoleKey: "member"}
 	editorView, err := store.KnowledgePage(t.Context(), library.ID, page.Page.ID, true, carol)
 	if err != nil || editorView.Draft == nil {
 		t.Fatalf("editor could not read protected spreadsheet: view=%+v err=%v", editorView, err)

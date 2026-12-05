@@ -44,10 +44,10 @@ func TestKnowledgeBootstrapCatalogStartsWithPermissionlessAdministrator(t *testi
 			t.Fatalf("bootstrap role %q unexpectedly has permissions", role.Key)
 		}
 	}
-	if _, err := identitysdk.WorkspaceBootstrapProjectRoleCatalogSHA256(identitysdk.ProjectRoleCatalog{
-		SourceOwner:                          knowledgesdk.AuthorizationOwner,
-		InitialWorkspaceAdministratorRoleKey: knowledgeAdministratorRoleKey,
-		Roles:                                roles,
+	if _, err := identitysdk.TenantBootstrapProjectRoleCatalogSHA256(identitysdk.ProjectRoleCatalog{
+		SourceOwner:                       knowledgesdk.AuthorizationOwner,
+		InitialTenantAdministratorRoleKey: knowledgeAdministratorRoleKey,
+		Roles:                             roles,
 	}); err != nil {
 		t.Fatal(err)
 	}

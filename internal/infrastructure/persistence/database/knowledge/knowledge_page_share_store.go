@@ -412,7 +412,7 @@ func (s *Store) AuthorizeKnowledgePageShareContentOperation(ctx context.Context,
 
 // EvaluateKnowledgePageShareAccessForAuthority returns the same current-state
 // decision used by the share read path, but does not mutate redemption state.
-// The caller authority selects the workspace-scoped record; the target
+// The caller authority selects the tenant-scoped record; the target
 // authority supplies the live Identity user and organization scope being
 // explained by an already-authorized Knowledge manager.
 func (s *Store) EvaluateKnowledgePageShareAccessForAuthority(ctx context.Context, libraryID, shareID, pageID string, target, caller agentsdk.Authority) (out knowledgesdk.KnowledgeAccessLayer, err error) {

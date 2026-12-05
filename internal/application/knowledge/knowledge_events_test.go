@@ -39,7 +39,7 @@ func TestKnowledgeEventsAreStableMinimalAndBestEffort(t *testing.T) {
 	sink := &knowledgeEventSink{err: errors.New("sink unavailable")}
 	failures := &failureCapture{}
 	service := &Service{options: contract.Options{AuditAppender: sink, CollaborationPublisher: sink}, failures: failures}
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime-a", WorkspaceID: "workspace-a", UserID: "user-a"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime-a", TenantID: "tenant-a", UserID: "user-a"}
 
 	service.appendKnowledgeAudit(t.Context(), knowledgesdk.ActionPagesPublish, "knowledge.page.published", "library-a", "page-a", "page-a", "publish-1", 3, nil, map[string]string{"content_sha256": "sha256"}, authority)
 	service.appendKnowledgeAudit(t.Context(), knowledgesdk.ActionPagesPublish, "knowledge.page.published", "library-a", "page-a", "page-a", "publish-1", 3, nil, map[string]string{"content_sha256": "sha256"}, authority)

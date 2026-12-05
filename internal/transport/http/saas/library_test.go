@@ -27,7 +27,7 @@ func (p *libraryRetrievalProbe) ReadLibraryKnowledge(_ context.Context, library,
 func TestLibraryDispatchRequiresExactAuthorityAndNeverUsesUnscopedSource(t *testing.T) {
 	p := &libraryRetrievalProbe{}
 	s := &Server{dependencies: Dependencies{Audience: "runtime-a", Retrieval: p}}
-	a := knowledgesdk.Authority{Known: true, RuntimeID: "runtime-a", WorkspaceID: "workspace-a", UserID: "reader-a"}
+	a := knowledgesdk.Authority{Known: true, RuntimeID: "runtime-a", TenantID: "tenant-a", UserID: "reader-a"}
 	for _, operation := range []string{knowledgecontract.SaaSLibrarySearchOperation, knowledgecontract.SaaSLibraryReadOperation} {
 		input := map[string]any{"library_id": "library-a", "authority": a}
 		if operation == knowledgecontract.SaaSLibrarySearchOperation {
@@ -44,7 +44,7 @@ func TestLibraryDispatchRequiresExactAuthorityAndNeverUsesUnscopedSource(t *test
 			func(v map[string]any) { v["library_id"] = " library-a" },
 			func(v map[string]any) { b := a; b.Known = false; v["authority"] = b },
 			func(v map[string]any) { b := a; b.RuntimeID = "other-runtime"; v["authority"] = b },
-			func(v map[string]any) { b := a; b.WorkspaceID = ""; v["authority"] = b },
+			func(v map[string]any) { b := a; b.TenantID = ""; v["authority"] = b },
 			func(v map[string]any) { b := a; b.UserID = ""; v["authority"] = b },
 			func(v map[string]any) { v["untrusted_extra_field"] = "ignored?" },
 		} {

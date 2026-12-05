@@ -15,9 +15,9 @@ import (
 
 func knowledgeOperationCommand(kind, action, clientID string, input any, a agentsdk.Authority) sharedoperation.Command {
 	key := conversationOwner(a) + ":" + conversationHash(clientID)
-	id, _ := entityid.Derive("op", "knowledge.operation", a.WorkspaceID, kind, key)
+	id, _ := entityid.Derive("op", "knowledge.operation", a.TenantID, kind, key)
 	return sharedoperation.Command{
-		OperationID: id, Scope: sharedoperation.Scope{WorkspaceID: a.WorkspaceID, ResourceType: "knowledge_owner", ResourceID: conversationOwner(a)},
+		OperationID: id, Scope: sharedoperation.Scope{TenantID: a.TenantID, ResourceType: "knowledge_owner", ResourceID: conversationOwner(a)},
 		Owner: "knowledge", Kind: kind, ActionKey: action, IdempotencyKey: key, RequestFingerprint: conversationHash([]any{action, input}),
 		RequestedBy: a.UserID, Reason: "Knowledge mutation", Reference: clientID, StatusURL: "knowledge://operations/" + id, CreatedAt: time.Now().UTC(),
 	}
@@ -42,7 +42,7 @@ func (s *Store) mutateKnowledgeOperation(ctx context.Context, kind, action, reso
 		command.Scope.ResourceType = "knowledge_resource"
 		command.Scope.ResourceID = resource
 		command.IdempotencyKey = conversationOwner(a) + ":" + conversationHash([]string{kind, resource, clientID})
-		command.OperationID, _ = entityid.Derive("op", "knowledge.operation", a.WorkspaceID, kind, command.IdempotencyKey)
+		command.OperationID, _ = entityid.Derive("op", "knowledge.operation", a.TenantID, kind, command.IdempotencyKey)
 		command.RequestFingerprint = conversationHash([]any{action, resource, input})
 		receipt, claimed, err := s.operations.Claim(sharedoperation.WithExecutor(ctx, tx), command)
 		if err = knowledgeOperationError(err); err != nil {

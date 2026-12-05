@@ -29,7 +29,7 @@ func (s *Service) livePageShareAuthority(ctx context.Context, a knowledgesdk.Aut
 	if err != nil {
 		return knowledgesdk.Authority{}, err
 	}
-	if err = s.authorize(resolved); err != nil || resolved.UserID != a.UserID || resolved.WorkspaceID != a.WorkspaceID {
+	if err = s.authorize(resolved); err != nil || resolved.UserID != a.UserID || resolved.TenantID != a.TenantID {
 		if err != nil {
 			return knowledgesdk.Authority{}, err
 		}

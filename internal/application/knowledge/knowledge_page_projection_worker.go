@@ -65,7 +65,7 @@ func (s *Service) ProcessKnowledgePageProjection(ctx context.Context, repository
 	digest := sha256.Sum256(content)
 	hash := hex.EncodeToString(digest[:])
 	filename := work.Page.ID + ".md"
-	documentID, err := knowledgesdk.DeriveKnowledgeEntityID("kdoc", "knowledge.page_projection_document", work.Lease.RuntimeID, work.Lease.WorkspaceID, work.Lease.PageID)
+	documentID, err := knowledgesdk.DeriveKnowledgeEntityID("kdoc", "knowledge.page_projection_document", work.Lease.RuntimeID, work.Lease.TenantID, work.Lease.PageID)
 	if err != nil {
 		resultErr = err
 		return

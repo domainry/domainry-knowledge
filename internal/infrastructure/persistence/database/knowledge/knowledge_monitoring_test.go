@@ -16,7 +16,7 @@ func TestKnowledgeMonitoringSnapshotUsesDurableJobsAndSecurityStage(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	authority := knowledgesdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice", RoleKey: "member"}
+	authority := knowledgesdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice", RoleKey: "member"}
 	library, err := store.CreateKnowledgeLibrary(t.Context(), knowledgesdk.KnowledgeLibraryCreate{ClientID: "monitor-library", Kind: "shared", Name: "Monitor"}, authority)
 	if err != nil {
 		t.Fatal(err)

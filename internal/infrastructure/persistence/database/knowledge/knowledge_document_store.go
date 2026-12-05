@@ -61,7 +61,7 @@ func requireDocumentWriting(l agentsdk.KnowledgeLibrary) error {
 	return nil
 }
 func (s *Store) ActivateKnowledgeDocumentSource(ctx context.Context, scope agentsdk.KnowledgeDocumentStorageScope, source string) error {
-	a := agentsdk.Authority{Known: true, RuntimeID: scope.RuntimeID, WorkspaceID: scope.WorkspaceID, UserID: "_host"}
+	a := agentsdk.Authority{Known: true, RuntimeID: scope.RuntimeID, TenantID: scope.TenantID, UserID: "_host"}
 	if conversationAuthority(a) != nil || !validLibraryID(scope.LibraryID) || !validArtifactSHA(source) {
 		return conversationError("bad_request", "document_source_invalid")
 	}
@@ -70,7 +70,7 @@ func (s *Store) ActivateKnowledgeDocumentSource(ctx context.Context, scope agent
 	})
 }
 func (s *Store) activateDocumentSource(ctx context.Context, tx *sql.Tx, scope agentsdk.KnowledgeDocumentStorageScope, source string) error {
-	a := agentsdk.Authority{Known: true, RuntimeID: scope.RuntimeID, WorkspaceID: scope.WorkspaceID, UserID: "_host"}
+	a := agentsdk.Authority{Known: true, RuntimeID: scope.RuntimeID, TenantID: scope.TenantID, UserID: "_host"}
 	var library agentsdk.KnowledgeLibrary
 	found, e := s.executionRead(ctx, tx, knowledgeLibraryTable, libraryPredicate(a, scope.LibraryID), &library)
 	if e != nil {
@@ -312,7 +312,7 @@ func (s *Store) ReserveKnowledgeDocument(ctx context.Context, in persistence.Kno
 			return conversationError("conflict", "document_storage_limit")
 		}
 		now := time.Now().UTC().Truncate(time.Millisecond)
-		actor := agentsdk.Authority{Known: true, RuntimeID: a.RuntimeID, WorkspaceID: a.WorkspaceID, UserID: a.UserID, RoleKey: a.RoleKey}
+		actor := agentsdk.Authority{Known: true, RuntimeID: a.RuntimeID, TenantID: a.TenantID, UserID: a.UserID, RoleKey: a.RoleKey}
 		remoteID := "local_" + conversationHash([]string{libraryScope(a), id, in.SHA256})
 		if in.SourceID != "" {
 			remoteID = "dka_" + conversationHash([]string{in.SourceID, libraryScope(a), id, in.SHA256})

@@ -27,7 +27,7 @@ func (p *deletionRecoveryProbe) RecoverKnowledgeDocumentDelete(ctx context.Conte
 }
 
 func TestKnowledgeDeleteRecoveryNeedsExplicitSourceAndUsableLease(t *testing.T) {
-	a := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "owner"}
+	a := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "owner"}
 	// An old source cannot be promoted to retryable by its ordinary Delete method.
 	var unsupported struct {
 		agentsdk.KnowledgeDocumentSource

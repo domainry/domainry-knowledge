@@ -18,7 +18,7 @@ func (s *Service) appendKnowledgeAudit(ctx context.Context, action, eventType, l
 		stable = resourceID + ":" + strconv.FormatInt(version, 10)
 	}
 	event := knowledgesdk.KnowledgeGovernanceEvent{
-		ID: knowledgesdk.StableKnowledgeEventID(authority.WorkspaceID, action, libraryID, pageID, stable), Family: knowledgesdk.KnowledgeAuditEventFamily,
+		ID: knowledgesdk.StableKnowledgeEventID(authority.TenantID, action, libraryID, pageID, stable), Family: knowledgesdk.KnowledgeAuditEventFamily,
 		Type: eventType, Action: action, Actor: authority, LibraryID: libraryID, PageID: pageID, Version: version,
 		ResourceID: resourceID, ClientID: clientID, Before: before, After: after, OccurredAt: time.Now().UTC(),
 	}
@@ -34,13 +34,13 @@ func (s *Service) appendKnowledgeWebhook(ctx context.Context, eventType, action,
 	if !ok {
 		return nil
 	}
-	eventID, err := knowledgesdk.DeriveKnowledgeEntityID("kwhevt", "knowledge.webhook_event", conversationDigest([]string{authority.RuntimeID, authority.WorkspaceID, eventType, libraryID, pageID, resourceID, strconv.FormatInt(version, 10)}))
+	eventID, err := knowledgesdk.DeriveKnowledgeEntityID("kwhevt", "knowledge.webhook_event", conversationDigest([]string{authority.RuntimeID, authority.TenantID, eventType, libraryID, pageID, resourceID, strconv.FormatInt(version, 10)}))
 	if err != nil {
 		return err
 	}
 	event := knowledgesdk.KnowledgeWebhookEvent{
 		ID:   eventID,
-		Type: eventType, Action: action, WorkspaceID: authority.WorkspaceID, LibraryID: libraryID, PageID: pageID,
+		Type: eventType, Action: action, TenantID: authority.TenantID, LibraryID: libraryID, PageID: pageID,
 		ResourceID: resourceID, Version: version, ActorUserID: authority.UserID, OccurredAt: time.Now().UTC(), Authority: authority,
 	}
 	writeContext, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
@@ -64,7 +64,7 @@ func (s *Service) publishKnowledgeMentions(ctx context.Context, comment knowledg
 		return webhookErr
 	}
 	event := knowledgesdk.KnowledgeCollaborationEvent{
-		ID:   knowledgesdk.StableKnowledgeEventID(authority.WorkspaceID, "comment_mentioned", comment.LibraryID, comment.PageID, comment.ID, strconv.FormatInt(comment.Revision, 10)),
+		ID:   knowledgesdk.StableKnowledgeEventID(authority.TenantID, "comment_mentioned", comment.LibraryID, comment.PageID, comment.ID, strconv.FormatInt(comment.Revision, 10)),
 		Type: "knowledge.page_comment.mentioned", Actor: authority, LibraryID: comment.LibraryID, PageID: comment.PageID,
 		Version: comment.PublishedVersion, CommentID: comment.ID, RecipientUserIDs: append([]string(nil), comment.MentionedUserIDs...), OccurredAt: time.Now().UTC(),
 	}
@@ -81,7 +81,7 @@ func (s *Service) publishKnowledgeSuggestion(ctx context.Context, suggestion kno
 		return
 	}
 	event := knowledgesdk.KnowledgeCollaborationEvent{
-		ID:   knowledgesdk.StableKnowledgeEventID(authority.WorkspaceID, "suggestion_mentioned", suggestion.LibraryID, suggestion.PageID, suggestion.ID, strconv.FormatInt(suggestion.Revision, 10)),
+		ID:   knowledgesdk.StableKnowledgeEventID(authority.TenantID, "suggestion_mentioned", suggestion.LibraryID, suggestion.PageID, suggestion.ID, strconv.FormatInt(suggestion.Revision, 10)),
 		Type: "knowledge.page_suggestion.mentioned", Actor: authority, LibraryID: suggestion.LibraryID, PageID: suggestion.PageID,
 		Version: suggestion.Revision, SuggestionID: suggestion.ID, RecipientUserIDs: append([]string(nil), suggestion.MentionedUserIDs...), OccurredAt: time.Now().UTC(),
 	}
@@ -98,7 +98,7 @@ func (s *Service) publishKnowledgeTask(ctx context.Context, task knowledgesdk.Kn
 		return webhookErr
 	}
 	event := knowledgesdk.KnowledgeCollaborationEvent{
-		ID:   knowledgesdk.StableKnowledgeEventID(authority.WorkspaceID, eventType, task.LibraryID, task.PageID, task.ID, strconv.FormatInt(task.Revision, 10)),
+		ID:   knowledgesdk.StableKnowledgeEventID(authority.TenantID, eventType, task.LibraryID, task.PageID, task.ID, strconv.FormatInt(task.Revision, 10)),
 		Type: eventType, Actor: authority, LibraryID: task.LibraryID, PageID: task.PageID, TaskID: task.ID,
 		Version: task.Revision, RecipientUserIDs: append([]string(nil), task.AssigneeUserIDs...), OccurredAt: time.Now().UTC(),
 	}

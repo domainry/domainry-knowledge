@@ -44,8 +44,8 @@ type PageProjectionTraceSource interface {
 	KnowledgePageProjectionTraceWork(context.Context, knowledgesdk.KnowledgePageProjectionLease) (TraceWork, error)
 }
 
-func ExecutionID(kind, runtimeID, workspaceID, resourceID string) string {
-	digest := sha256.Sum256([]byte(strings.TrimSpace(runtimeID) + "\x00" + strings.TrimSpace(workspaceID) + "\x00" + strings.TrimSpace(kind) + "\x00" + strings.TrimSpace(resourceID)))
+func ExecutionID(kind, runtimeID, tenantID, resourceID string) string {
+	digest := sha256.Sum256([]byte(strings.TrimSpace(runtimeID) + "\x00" + strings.TrimSpace(tenantID) + "\x00" + strings.TrimSpace(kind) + "\x00" + strings.TrimSpace(resourceID)))
 	prefix := "knowledge" + strings.ReplaceAll(strings.TrimSpace(kind), "_", "") + "_"
 	return prefix + hex.EncodeToString(digest[:])
 }

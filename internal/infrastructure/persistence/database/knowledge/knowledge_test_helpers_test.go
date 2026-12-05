@@ -61,7 +61,7 @@ func knowledgeTestDigest(body []byte) string {
 func reserveSubjectDocument(t *testing.T, store *Store, storage knowledgesdk.KnowledgeDocumentStorage, library knowledgesdk.KnowledgeLibrary, client string, authority knowledgesdk.Authority) persistence.KnowledgeDocumentRecord {
 	t.Helper()
 	source := conversationHash([]string{"source", library.ID})
-	if err := store.ActivateKnowledgeDocumentSource(t.Context(), knowledgesdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, WorkspaceID: authority.WorkspaceID, LibraryID: library.ID}, source); err != nil {
+	if err := store.ActivateKnowledgeDocumentSource(t.Context(), knowledgesdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, TenantID: authority.TenantID, LibraryID: library.ID}, source); err != nil {
 		t.Fatal(err)
 	}
 	body := []byte("private content for " + client)
@@ -69,7 +69,7 @@ func reserveSubjectDocument(t *testing.T, store *Store, storage knowledgesdk.Kno
 	if err != nil {
 		t.Fatal(err)
 	}
-	scope := knowledgesdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, WorkspaceID: authority.WorkspaceID, LibraryID: library.ID}
+	scope := knowledgesdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, TenantID: authority.TenantID, LibraryID: library.ID}
 	reference, err := storage.PutKnowledgeDocumentContent(t.Context(), scope, record.Document.ID, record.Document.SHA256, int64(len(body)), bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("put document %s in library %s: %v", record.Document.ID, library.ID, err)

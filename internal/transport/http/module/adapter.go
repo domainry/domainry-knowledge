@@ -388,7 +388,7 @@ func (a *adapter) authority(request *http.Request) (knowledgesdk.Authority, erro
 		return knowledgesdk.Authority{}, &knowledgesdk.Error{Class: "forbidden", Code: "knowledge.principal_required"}
 	}
 	principal := identity.Principal
-	return knowledgesdk.Authority{Known: true, RuntimeID: a.runtimeID, WorkspaceID: strings.TrimSpace(principal.WorkspaceID), UserID: strings.TrimSpace(principal.UserID), RoleKey: strings.TrimSpace(principal.RoleKey), OrgID: strings.TrimSpace(principal.OrgID), OrgScopeIDs: append([]string(nil), principal.OrgScopeIDs...), AccountType: strings.TrimSpace(principal.User.AccountType)}, nil
+	return knowledgesdk.Authority{Known: true, RuntimeID: a.runtimeID, TenantID: strings.TrimSpace(principal.TenantID), UserID: strings.TrimSpace(principal.UserID), RoleKey: strings.TrimSpace(principal.RoleKey), OrgID: strings.TrimSpace(principal.OrgID), OrgScopeIDs: append([]string(nil), principal.OrgScopeIDs...), AccountType: strings.TrimSpace(principal.User.AccountType)}, nil
 }
 
 func authorityOrWriteError(a *adapter, response http.ResponseWriter, request *http.Request) (knowledgesdk.Authority, bool) {

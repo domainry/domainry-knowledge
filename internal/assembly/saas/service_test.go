@@ -49,7 +49,7 @@ func TestRemoteFilesUseKnowledgeOwnedMetadataAndContent(t *testing.T) {
 		}
 		return service, httpServer, client
 	}
-	authority := knowledgefiles.Authority{RuntimeID: "runtime-a", WorkspaceID: "workspace-a", SubjectID: "user-a"}
+	authority := knowledgefiles.Authority{RuntimeID: "runtime-a", TenantID: "tenant-a", SubjectID: "user-a"}
 	service, httpServer, client := open()
 	raw := []byte("offline attachment")
 	file, err := client.Upload(t.Context(), authority, knowledgefiles.Upload{ClientID: "upload-a", Filename: "note.txt", ContentType: "text/plain", Data: raw})
@@ -107,7 +107,7 @@ func TestPostgreSQLRemoteFilesSurviveServiceRestart(t *testing.T) {
 		RuntimeID: "runtime-postgres", ServiceAccessToken: "secret-token", Database: databaseOptions,
 		StoragePath: filepath.Join(root, "storage"),
 	}
-	authority := knowledgefiles.Authority{RuntimeID: "runtime-postgres", WorkspaceID: "workspace-a", SubjectID: "user-a"}
+	authority := knowledgefiles.Authority{RuntimeID: "runtime-postgres", TenantID: "tenant-a", SubjectID: "user-a"}
 	open := func() (*Service, *httptest.Server, knowledgefiles.Service) {
 		service, openErr := Open(t.Context(), options)
 		if openErr != nil {
@@ -210,7 +210,7 @@ func TestRemoteKnowledgeOwnsDatabaseAndSurvivesRestart(t *testing.T) {
 	root := t.TempDir()
 	databasePath := filepath.Join(root, "knowledge.db")
 	storagePath := filepath.Join(root, "storage")
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime-a", WorkspaceID: "workspace-a", UserID: "user-a"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime-a", TenantID: "tenant-a", UserID: "user-a"}
 	open := func() (*Service, *httptest.Server, knowledgecontract.Service) {
 		service, err := Open(t.Context(), Options{RuntimeID: "runtime-a", ServiceAccessToken: "secret-token", Database: sqliteDatabase(databasePath), StoragePath: storagePath})
 		if err != nil {

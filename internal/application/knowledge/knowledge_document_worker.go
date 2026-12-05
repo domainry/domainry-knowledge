@@ -298,7 +298,7 @@ func (s *Service) KnowledgeDocumentWorkerTick(ctx context.Context) (WorkerTickRe
 			}
 			claimedWork := work
 			tasks = append(tasks, knowledgeDocumentWorkerTask{
-				key: "page:" + claimedWork.Lease.RuntimeID + ":" + claimedWork.Lease.WorkspaceID + ":" + claimedWork.Lease.LibraryID + ":" + claimedWork.Lease.PageID,
+				key: "page:" + claimedWork.Lease.RuntimeID + ":" + claimedWork.Lease.TenantID + ":" + claimedWork.Lease.LibraryID + ":" + claimedWork.Lease.PageID,
 				run: func() error {
 					attempt, cancel := context.WithDeadline(ctx, claimedWork.Lease.ExpiresAt)
 					defer cancel()
@@ -319,7 +319,7 @@ func (s *Service) KnowledgeDocumentWorkerTick(ctx context.Context) (WorkerTickRe
 			}
 			claimedLease := lease
 			tasks = append(tasks, knowledgeDocumentWorkerTask{
-				key: "document:" + claimedLease.RuntimeID + ":" + claimedLease.WorkspaceID + ":" + claimedLease.LibraryID + ":" + claimedLease.DocumentID,
+				key: "document:" + claimedLease.RuntimeID + ":" + claimedLease.TenantID + ":" + claimedLease.LibraryID + ":" + claimedLease.DocumentID,
 				run: func() error {
 					attempt, cancel := context.WithDeadline(ctx, claimedLease.ExpiresAt)
 					defer cancel()

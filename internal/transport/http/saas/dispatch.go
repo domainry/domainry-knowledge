@@ -131,7 +131,7 @@ func (server *Server) validateLibraryAuthority(library string, authority knowled
 	if library == "" || library != strings.TrimSpace(library) || len(library) > 256 {
 		return &knowledgesdk.Error{Class: "bad_request", Code: "knowledge.library_required"}
 	}
-	if !authority.Known || authority.RuntimeID != server.dependencies.Audience || authority.WorkspaceID == "" || authority.WorkspaceID != strings.TrimSpace(authority.WorkspaceID) || authority.UserID == "" || authority.UserID != strings.TrimSpace(authority.UserID) {
+	if !authority.Known || authority.RuntimeID != server.dependencies.Audience || authority.TenantID == "" || authority.TenantID != strings.TrimSpace(authority.TenantID) || authority.UserID == "" || authority.UserID != strings.TrimSpace(authority.UserID) {
 		return &knowledgesdk.Error{Class: "forbidden", Code: "knowledge.library_identity_denied"}
 	}
 	return nil

@@ -150,14 +150,14 @@ type limitedUploadProvider struct{ sourceUploadProvider }
 func (*limitedUploadProvider) KnowledgeDocumentIndexMaximumBytes() int64 { return 16 }
 
 func TestUploadReservesIndexOnlyWithinProviderSizeLimit(t *testing.T) {
-	actor := sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "owner"}
+	actor := sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "owner"}
 	library := sdk.KnowledgeLibrary{ID: "library-a", Kind: "shared", Role: "editor"}
 	for _, size := range []int{15, 16, 17} {
 		t.Run(strconv.Itoa(size), func(t *testing.T) {
 			repo := &sourceUploadRepo{library: library}
 			service := NewService(repo, actor.RuntimeID, Options{
 				DocumentStorage: &sourceUploadStorage{}, LibraryAuthorizer: &sourceUploadLibraryPolicy{},
-				LibraryKnowledge: []LibraryKnowledgeBinding{{WorkspaceID: actor.WorkspaceID, LibraryID: library.ID, Source: &limitedUploadProvider{}, ManageDocuments: true}},
+				LibraryKnowledge: []LibraryKnowledgeBinding{{TenantID: actor.TenantID, LibraryID: library.ID, Source: &limitedUploadProvider{}, ManageDocuments: true}},
 			}, nil)
 			content := bytes.Repeat([]byte("x"), size)
 			_, err := service.UploadKnowledgeDocument(t.Context(), library.ID, sdk.KnowledgeDocumentUpload{
@@ -174,7 +174,7 @@ func TestUploadReservesIndexOnlyWithinProviderSizeLimit(t *testing.T) {
 }
 
 func TestSourceBackedDocumentUploadPersistsAndRechecksRecordAccess(t *testing.T) {
-	authority := sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "owner", RoleKey: "sales"}
+	authority := sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "owner", RoleKey: "sales"}
 	library := sdk.KnowledgeLibrary{ID: "library-a", Kind: "shared", Role: "editor"}
 	source := sdk.KnowledgeDocumentSourceAccess{Namespace: sdk.KnowledgeDocumentSourceNamespaceRuntimeRecord, ResourceType: "meeting", ResourceID: "meeting-a"}
 
@@ -183,7 +183,7 @@ func TestSourceBackedDocumentUploadPersistsAndRechecksRecordAccess(t *testing.T)
 		storage := &sourceUploadStorage{}
 		service := NewService(repo, authority.RuntimeID, Options{
 			DocumentStorage: storage, LibraryAuthorizer: &sourceUploadLibraryPolicy{}, SourceAuthorizer: authorizer,
-			LibraryKnowledge: []LibraryKnowledgeBinding{{WorkspaceID: authority.WorkspaceID, LibraryID: library.ID, Source: &sourceUploadProvider{}, ManageDocuments: true}},
+			LibraryKnowledge: []LibraryKnowledgeBinding{{TenantID: authority.TenantID, LibraryID: library.ID, Source: &sourceUploadProvider{}, ManageDocuments: true}},
 		}, nil)
 		return service, repo, storage
 	}
@@ -227,7 +227,7 @@ func TestSourceBackedDocumentUploadPersistsAndRechecksRecordAccess(t *testing.T)
 }
 
 func TestPublicDocumentUploadUsesLocalStorageWithoutManagedSource(t *testing.T) {
-	authority := sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "owner", RoleKey: "editor"}
+	authority := sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "owner", RoleKey: "editor"}
 	library := sdk.KnowledgeLibrary{ID: "library-a", Kind: "shared", Role: "editor"}
 	repo := &sourceUploadRepo{library: library}
 	storage := &sourceUploadStorage{}
@@ -251,13 +251,13 @@ func TestPublicDocumentUploadUsesLocalStorageWithoutManagedSource(t *testing.T) 
 }
 
 func TestPublicDocumentChunkUploadCommitsOnlyAfterFinalVerifiedPart(t *testing.T) {
-	authority := sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "owner", RoleKey: "editor"}
+	authority := sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "owner", RoleKey: "editor"}
 	library := sdk.KnowledgeLibrary{ID: "library-a", Kind: "shared", Role: "editor"}
 	repo := &sourceUploadRepo{library: library}
 	storage := &sourceUploadStorage{}
 	service := NewService(repo, authority.RuntimeID, Options{
 		DocumentStorage: storage, LibraryAuthorizer: &sourceUploadLibraryPolicy{},
-		LibraryKnowledge: []LibraryKnowledgeBinding{{WorkspaceID: authority.WorkspaceID, LibraryID: library.ID, Source: &sourceUploadProvider{}, ManageDocuments: true}},
+		LibraryKnowledge: []LibraryKnowledgeBinding{{TenantID: authority.TenantID, LibraryID: library.ID, Source: &sourceUploadProvider{}, ManageDocuments: true}},
 	}, nil)
 	raw := bytes.Repeat([]byte("resumable-knowledge-"), int(sdk.KnowledgeDocumentUploadChunkBytes/20)+2)
 	first := raw[:sdk.KnowledgeDocumentUploadChunkBytes]
@@ -275,13 +275,13 @@ func TestPublicDocumentChunkUploadCommitsOnlyAfterFinalVerifiedPart(t *testing.T
 }
 
 func TestPublicDocumentChunkUploadReconcilesCommittedResultAfterLostCommitResponse(t *testing.T) {
-	authority := sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "owner", RoleKey: "editor"}
+	authority := sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "owner", RoleKey: "editor"}
 	library := sdk.KnowledgeLibrary{ID: "library-a", Kind: "shared", Role: "editor"}
 	repo := &sourceUploadRepo{library: library, commitLost: true}
 	storage := &sourceUploadStorage{}
 	service := NewService(repo, authority.RuntimeID, Options{
 		DocumentStorage: storage, LibraryAuthorizer: &sourceUploadLibraryPolicy{},
-		LibraryKnowledge: []LibraryKnowledgeBinding{{WorkspaceID: authority.WorkspaceID, LibraryID: library.ID, Source: &sourceUploadProvider{}, ManageDocuments: true}},
+		LibraryKnowledge: []LibraryKnowledgeBinding{{TenantID: authority.TenantID, LibraryID: library.ID, Source: &sourceUploadProvider{}, ManageDocuments: true}},
 	}, nil)
 	raw := []byte("committed-before-response-was-lost")
 	progress, err := service.UploadKnowledgeDocumentChunk(t.Context(), library.ID, sdk.KnowledgeDocumentUploadChunk{

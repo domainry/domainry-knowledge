@@ -19,7 +19,7 @@ func TestKnowledgeConsumerTraceContinuesDurableProducerWithSafeSelector(t *testi
 	recorder := knowledgeTraceRecorder(t)
 	traceID, _ := trace.TraceIDFromHex("4bf92f3577b34da6a3ce929d0e0e4736")
 	spanID, _ := trace.SpanIDFromHex("00f067aa0ba902b7")
-	executionID := monitoringmodel.ExecutionID("document", "runtime-a", "workspace-a", "document-secret")
+	executionID := monitoringmodel.ExecutionID("document", "runtime-a", "tenant-a", "document-secret")
 	producer := trace.ContextWithSpanContext(t.Context(), trace.NewSpanContext(trace.SpanContextConfig{TraceID: traceID, SpanID: spanID, TraceFlags: trace.FlagsSampled}))
 	producer = requestcontext.WithOwnerExecutionID(producer, executionID)
 	durable, err := json.Marshal(telemetry.CaptureAsyncLink(producer))

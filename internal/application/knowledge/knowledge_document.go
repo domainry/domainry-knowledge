@@ -15,7 +15,7 @@ import (
 )
 
 func DocumentStorageScope(library string, a agentsdk.Authority) agentsdk.KnowledgeDocumentStorageScope {
-	return agentsdk.KnowledgeDocumentStorageScope{RuntimeID: a.RuntimeID, WorkspaceID: a.WorkspaceID, LibraryID: library}
+	return agentsdk.KnowledgeDocumentStorageScope{RuntimeID: a.RuntimeID, TenantID: a.TenantID, LibraryID: library}
 }
 
 func DocumentAccessPolicy(source any) string {
@@ -69,7 +69,7 @@ func (s *Service) DocumentBinding(ctx context.Context, library string, a agentsd
 		return nil, conversationFailure("unavailable", "document_management_unavailable")
 	}
 	for _, b := range s.options.LibraryKnowledge {
-		if b.LibraryID != library || b.WorkspaceID != a.WorkspaceID || a.RuntimeID != s.runtimeID || !b.ManageDocuments {
+		if b.LibraryID != library || b.TenantID != a.TenantID || a.RuntimeID != s.runtimeID || !b.ManageDocuments {
 			continue
 		}
 		source, ok := b.Source.(agentsdk.ManagedKnowledgeDocumentSource)
@@ -86,7 +86,7 @@ func (s *Service) DocumentManagementConfigured(ctx context.Context, library stri
 		return resolver.ManagedDocumentsConfigured(ctx, library, a)
 	}
 	for _, binding := range s.options.LibraryKnowledge {
-		if binding.LibraryID == library && binding.WorkspaceID == a.WorkspaceID && a.RuntimeID == s.runtimeID && binding.ManageDocuments {
+		if binding.LibraryID == library && binding.TenantID == a.TenantID && a.RuntimeID == s.runtimeID && binding.ManageDocuments {
 			return true, nil
 		}
 	}
@@ -502,7 +502,7 @@ func ActivateDocumentSources(repo any, runtime string, options Options) error {
 		if !ok || options.DocumentStorage == nil {
 			return conversationFailure("unavailable", "documents_unavailable")
 		}
-		if err := documents.ActivateKnowledgeDocumentSource(ctx, agentsdk.KnowledgeDocumentStorageScope{RuntimeID: runtime, WorkspaceID: b.WorkspaceID, LibraryID: b.LibraryID}, b.Source.(agentsdk.ManagedKnowledgeDocumentSource).KnowledgeDocumentSourceIdentity()); err != nil {
+		if err := documents.ActivateKnowledgeDocumentSource(ctx, agentsdk.KnowledgeDocumentStorageScope{RuntimeID: runtime, TenantID: b.TenantID, LibraryID: b.LibraryID}, b.Source.(agentsdk.ManagedKnowledgeDocumentSource).KnowledgeDocumentSourceIdentity()); err != nil {
 			return err
 		}
 	}

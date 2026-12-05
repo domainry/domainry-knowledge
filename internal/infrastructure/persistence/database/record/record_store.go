@@ -136,10 +136,10 @@ func key(s string) bool {
 	return true
 }
 func scope(a sdk.Authority) (string, error) {
-	if !a.Known || a.RuntimeID == "" || a.WorkspaceID == "" || a.UserID == "" {
+	if !a.Known || a.RuntimeID == "" || a.TenantID == "" || a.UserID == "" {
 		return "", failure("forbidden", "principal_required")
 	}
-	return hash([]string{a.RuntimeID, a.WorkspaceID, a.UserID}), nil
+	return hash([]string{a.RuntimeID, a.TenantID, a.UserID}), nil
 }
 func (s *Store) Get(ctx context.Context, kind, id string, revision int64, a sdk.Authority) (Record, error) {
 	var out Record

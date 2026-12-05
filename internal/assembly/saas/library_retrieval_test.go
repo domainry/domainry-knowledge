@@ -57,7 +57,7 @@ func remoteLibraryResult(operation, query, document string) knowledgesdk.Result 
 func TestRemoteLibraryRetrievalUsesExistingLibraryAndCurrentPolicy(t *testing.T) {
 	root := t.TempDir()
 	options := Options{RuntimeID: "runtime-a", ServiceAccessToken: "test-token", Database: sqliteDatabase(filepath.Join(root, "knowledge.db")), StoragePath: filepath.Join(root, "storage")}
-	authority := knowledgesdk.Authority{Known: true, RuntimeID: "runtime-a", WorkspaceID: "workspace-a", UserID: "reader-a"}
+	authority := knowledgesdk.Authority{Known: true, RuntimeID: "runtime-a", TenantID: "tenant-a", UserID: "reader-a"}
 	policy := &currentLibraryPolicy{}
 	open := func() (knowledgecontract.Service, knowledgecontract.Knowledge, func()) {
 		service, err := Open(t.Context(), options)
@@ -86,7 +86,7 @@ func TestRemoteLibraryRetrievalUsesExistingLibraryAndCurrentPolicy(t *testing.T)
 	}
 	closeFirst()
 	provider := &remoteLibrarySource{}
-	options.Knowledge.LibraryKnowledge = []knowledgecontract.LibraryKnowledgeBinding{{WorkspaceID: authority.WorkspaceID, LibraryID: library.ID, Source: provider}}
+	options.Knowledge.LibraryKnowledge = []knowledgecontract.LibraryKnowledgeBinding{{TenantID: authority.TenantID, LibraryID: library.ID, Source: provider}}
 	client, source, _ := open()
 	saved, err := client.KnowledgeLibrary(t.Context(), library.ID, authority)
 	if err != nil || saved.ID != library.ID || saved.Name != library.Name {
@@ -111,9 +111,9 @@ func TestRemoteLibraryRetrievalUsesExistingLibraryAndCurrentPolicy(t *testing.T)
 		t.Fatal("empty library fell back to a default source")
 	}
 	foreign := authority
-	foreign.WorkspaceID = "other-workspace"
+	foreign.TenantID = "other-tenant"
 	if _, err = scoped.ReadLibraryKnowledge(t.Context(), library.ID, "document-a", foreign); err == nil {
-		t.Fatal("another Workspace read the library")
+		t.Fatal("another Tenant read the library")
 	}
 	policy.denied.Store(true)
 	for _, operation := range []func() error{

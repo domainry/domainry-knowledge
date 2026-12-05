@@ -43,7 +43,7 @@ func documentContentFixture(text string) string {
 func pageFixture(t *testing.T) (*Store, agentsdk.Authority, agentsdk.KnowledgeLibrary, knowledgesdk.KnowledgePageView) {
 	t.Helper()
 	store, _ := openSubjectKnowledgeStore(t)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "page-runtime", WorkspaceID: "page-workspace", UserID: "alice", RoleKey: "editor"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "page-runtime", TenantID: "page-tenant", UserID: "alice", RoleKey: "editor"}
 	library, err := store.CreateKnowledgeLibrary(t.Context(), agentsdk.KnowledgeLibraryCreate{ClientID: "page-library", Kind: "shared", Name: "页面资料库"}, authority)
 	if err != nil {
 		t.Fatal(err)
@@ -536,7 +536,7 @@ func TestKnowledgePageTreeCommentsAndHiddenProjection(t *testing.T) {
 		t.Fatalf("listed deleted comment must preserve the array contract: %+v err=%v", listedComments, err)
 	}
 
-	if err = store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, WorkspaceID: authority.WorkspaceID, LibraryID: library.ID}, conversationHash([]string{"page-source", library.ID})); err != nil {
+	if err = store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, TenantID: authority.TenantID, LibraryID: library.ID}, conversationHash([]string{"page-source", library.ID})); err != nil {
 		t.Fatal(err)
 	}
 	work, found, err := store.ClaimKnowledgePageProjection(t.Context(), authority.RuntimeID, "page-worker", time.Now().UTC().Add(time.Second), time.Minute)
@@ -646,7 +646,7 @@ func TestKnowledgePageSubtreeArchiveRestoresExactBatchUnderNewPublishedParent(t 
 
 func TestKnowledgePageProjectionCarriesDeepBreadcrumbsAndRequeuesDescendantsOnAncestorRename(t *testing.T) {
 	store, db := openSubjectKnowledgeStore(t)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "path-runtime", WorkspaceID: "path-workspace", UserID: "alice", RoleKey: "editor"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "path-runtime", TenantID: "path-tenant", UserID: "alice", RoleKey: "editor"}
 	library, err := store.CreateKnowledgeLibrary(t.Context(), agentsdk.KnowledgeLibraryCreate{ClientID: "path-library", Kind: "shared", Name: "路径资料库"}, authority)
 	if err != nil {
 		t.Fatal(err)
@@ -669,7 +669,7 @@ func TestKnowledgePageProjectionCarriesDeepBreadcrumbsAndRequeuesDescendantsOnAn
 	}
 	deep = savePageFixture(t, store, authority, library, deep, "path-deep-save", "深层文档", "深层正文")
 	deep = publishPageFixture(t, store, authority, library, deep, "path-deep-publish")
-	if err = store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, WorkspaceID: authority.WorkspaceID, LibraryID: library.ID}, conversationHash([]string{"path-source", library.ID})); err != nil {
+	if err = store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, TenantID: authority.TenantID, LibraryID: library.ID}, conversationHash([]string{"path-source", library.ID})); err != nil {
 		t.Fatal(err)
 	}
 
@@ -771,7 +771,7 @@ func TestKnowledgePageProjectionRetryMarksFailedAndRemainsRecoverable(t *testing
 	page = savePageFixture(t, store, authority, library, page, "retry-body", "故障恢复页面", "故障恢复正文")
 	page = publishPageFixture(t, store, authority, library, page, "retry-publish")
 	if err := store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{
-		RuntimeID: authority.RuntimeID, WorkspaceID: authority.WorkspaceID, LibraryID: library.ID,
+		RuntimeID: authority.RuntimeID, TenantID: authority.TenantID, LibraryID: library.ID,
 	}, conversationHash([]string{"retry-source", library.ID})); err != nil {
 		t.Fatal(err)
 	}
@@ -813,7 +813,7 @@ func TestKnowledgePageProjectionRestoreReopensDeletedSameVersion(t *testing.T) {
 	page = savePageFixture(t, store, authority, library, page, "restore-body", "恢复页面", "恢复正文")
 	page = publishPageFixture(t, store, authority, library, page, "restore-publish")
 	if err := store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{
-		RuntimeID: authority.RuntimeID, WorkspaceID: authority.WorkspaceID, LibraryID: library.ID,
+		RuntimeID: authority.RuntimeID, TenantID: authority.TenantID, LibraryID: library.ID,
 	}, conversationHash([]string{"restore-source", library.ID})); err != nil {
 		t.Fatal(err)
 	}

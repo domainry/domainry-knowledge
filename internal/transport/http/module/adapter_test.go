@@ -276,7 +276,7 @@ func TestKnowledgeOpenAPIHTTPRouteRequiresIdentityAndReturnsExactActionProjectio
 		t.Fatalf("anonymous status=%d body=%s", response.Code, response.Body.String())
 	}
 
-	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, WorkspaceID: "workspace-a", UserID: "alice"}}
+	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, TenantID: "tenant-a", UserID: "alice"}}
 	request = httptest.NewRequest(http.MethodGet, "/knowledge/openapi.json", nil)
 	request = request.WithContext(identitysdk.WithRequestIdentity(request.Context(), identity))
 	response = httptest.NewRecorder()
@@ -292,7 +292,7 @@ func TestKnowledgeApplicationCardHTTPRouteUsesTypedAuthorizedService(t *testing.
 	if err != nil {
 		t.Fatal(err)
 	}
-	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, WorkspaceID: "workspace-a", UserID: "alice"}}
+	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, TenantID: "tenant-a", UserID: "alice"}}
 	request := httptest.NewRequest(http.MethodPost, "/knowledge/libraries/klib_a/pages/kpage_a/application-cards/resolve", strings.NewReader(`{"provider":"jira","kind":"jira","resource_id":"PROJ-42"}`))
 	request.Header.Set("Content-Type", "application/json")
 	request = request.WithContext(identitysdk.WithRequestIdentity(request.Context(), identity))
@@ -309,7 +309,7 @@ func TestKnowledgePageReferencesHTTPRouteDecodesDirectionAndCursor(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, WorkspaceID: "workspace-a", UserID: "alice"}}
+	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, TenantID: "tenant-a", UserID: "alice"}}
 	request := httptest.NewRequest(http.MethodGet, "/knowledge/libraries/lib_a/pages/page_a/references?direction=incoming&after=cursor-a&limit=12", nil)
 	request = request.WithContext(identitysdk.WithRequestIdentity(request.Context(), identity))
 	response := httptest.NewRecorder()
@@ -325,7 +325,7 @@ func TestKnowledgePageShareHTTPRoutesDecodePaginationAndRevokeBody(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, WorkspaceID: "workspace-a", UserID: "alice"}}
+	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, TenantID: "tenant-a", UserID: "alice"}}
 
 	request := httptest.NewRequest(http.MethodGet, "/knowledge/libraries/lib_a/pages/page_a/shares?after=share-cursor&limit=100", nil)
 	request = request.WithContext(identitysdk.WithRequestIdentity(request.Context(), identity))
@@ -351,7 +351,7 @@ func TestKnowledgePageMetadataHTTPRoutesDecodeTypedProperties(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, WorkspaceID: "workspace-a", UserID: "alice"}}
+	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, TenantID: "tenant-a", UserID: "alice"}}
 
 	request := httptest.NewRequest(http.MethodGet, "/knowledge/libraries/lib_a/pages/page_a/metadata", nil)
 	request = request.WithContext(identitysdk.WithRequestIdentity(request.Context(), identity))
@@ -406,7 +406,7 @@ func TestKnowledgePageDiscoveryHTTPRoutesDecodeSearchAndGraphBounds(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, WorkspaceID: "workspace-a", UserID: "alice"}}
+	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, TenantID: "tenant-a", UserID: "alice"}}
 
 	request := httptest.NewRequest(http.MethodPost, "/knowledge/libraries/lib_a/page-search", strings.NewReader(`{"query":"发布流程","content_types":["document"],"author_user_ids":["alice"],"tags":["产品"],"path_query":"产品 / 手册","ancestor_page_id":"page_parent","publication_statuses":["published"],"limit":31}`))
 	request.Header.Set("Content-Type", "application/json")
@@ -440,7 +440,7 @@ func TestKnowledgeFormHTTPRoutesDecodeSubmissionAndPagination(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, WorkspaceID: "workspace-a", UserID: "alice"}}
+	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, TenantID: "tenant-a", UserID: "alice"}}
 	request := httptest.NewRequest(http.MethodPost, "/knowledge/libraries/lib_a/pages/page_a/form/submissions", strings.NewReader(`{"client_id":"submit-1","answers":{"name":"Alice","count":2}}`))
 	request.Header.Set("Content-Type", "application/json")
 	request = request.WithContext(identitysdk.WithRequestIdentity(request.Context(), identity))
@@ -465,7 +465,7 @@ func TestKnowledgePageNavigationHTTPRoutesDecodePrivateStateAndCollections(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, WorkspaceID: "workspace-a", UserID: "alice"}}
+	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, TenantID: "tenant-a", UserID: "alice"}}
 
 	request := httptest.NewRequest(http.MethodPut, "/knowledge/libraries/lib_a/pages/page_a/personal-state", strings.NewReader(`{"client_id":"state-1","expected_revision":2,"favorite":true,"subscribed":true,"shortcut_rank":"a0"}`))
 	request.Header.Set("Content-Type", "application/json")
@@ -525,7 +525,7 @@ func TestKnowledgeCollaborationEventsStreamsSSEAndClosesOnRevocation(t *testing.
 	request := httptest.NewRequest(http.MethodGet, "/knowledge/libraries/lib_a/pages/page_a/collaboration/session_a/events", nil)
 	request.Header.Set("Last-Event-ID", "6")
 	request.Header.Set("X-Knowledge-Collaboration-Attempt", "3")
-	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, WorkspaceID: "workspace-a", UserID: "alice"}}
+	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, TenantID: "tenant-a", UserID: "alice"}}
 	request = request.WithContext(identitysdk.WithRequestIdentity(request.Context(), identity))
 	response := httptest.NewRecorder()
 	projected.Handler().ServeHTTP(unwrapOnlyResponseWriter{ResponseWriter: response}, request)
@@ -551,7 +551,7 @@ func TestKnowledgePageLiveEventsStreamOnlySignalsAndCloseOnRevocation(t *testing
 	}
 	request := httptest.NewRequest(http.MethodGet, "/knowledge/libraries/lib_a/pages/page_a/live-events", nil)
 	request.Header.Set("Last-Event-ID", "7")
-	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, WorkspaceID: "workspace-a", UserID: "alice"}}
+	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, TenantID: "tenant-a", UserID: "alice"}}
 	request = request.WithContext(identitysdk.WithRequestIdentity(request.Context(), identity))
 	response := httptest.NewRecorder()
 	projected.Handler().ServeHTTP(unwrapOnlyResponseWriter{ResponseWriter: response}, request)
@@ -582,7 +582,7 @@ func TestKnowledgePageSearchEventsStreamOnlyInvalidationSignalsAndCloseOnRevocat
 	}
 	request := httptest.NewRequest(http.MethodGet, "/knowledge/libraries/lib_a/page-search/events", nil)
 	request.Header.Set("Last-Event-ID", "8")
-	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, WorkspaceID: "workspace-a", UserID: "alice"}}
+	identity := identitysdk.RequestIdentity{Principal: identitysdk.Principal{Known: true, TenantID: "tenant-a", UserID: "alice"}}
 	request = request.WithContext(identitysdk.WithRequestIdentity(request.Context(), identity))
 	response := httptest.NewRecorder()
 	projected.Handler().ServeHTTP(unwrapOnlyResponseWriter{ResponseWriter: response}, request)

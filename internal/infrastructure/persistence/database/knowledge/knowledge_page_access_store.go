@@ -15,7 +15,7 @@ import (
 const knowledgePageMaximumGrants = 1000
 
 func knowledgePagePermissionToken(a agentsdk.Authority, pageID string) string {
-	return "scope:knowledge:page:" + conversationHash([]string{"knowledge-page.v1", a.RuntimeID, a.WorkspaceID, pageID})
+	return "scope:knowledge:page:" + conversationHash([]string{"knowledge-page.v1", a.RuntimeID, a.TenantID, pageID})
 }
 
 func defaultKnowledgePageAccess(page knowledgesdk.KnowledgePage, a agentsdk.Authority) knowledgesdk.KnowledgePageAccessPolicy {
@@ -250,7 +250,7 @@ func (s *Store) EvaluateKnowledgePageAccess(ctx context.Context, libraryID, page
 }
 
 func (s *Store) EvaluateKnowledgePageAccessForAuthority(ctx context.Context, libraryID, pageID string, target, a agentsdk.Authority) (out knowledgesdk.KnowledgePageEffectiveAccess, err error) {
-	if err = conversationAuthority(target); err != nil || target.RuntimeID != a.RuntimeID || target.WorkspaceID != a.WorkspaceID {
+	if err = conversationAuthority(target); err != nil || target.RuntimeID != a.RuntimeID || target.TenantID != a.TenantID {
 		return out, conversationError("bad_request", "library_member_invalid")
 	}
 	err = s.transaction(ctx, func(tx *sql.Tx) error {

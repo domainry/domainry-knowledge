@@ -28,7 +28,7 @@ func (p *putRecoveryProbe) RecoverKnowledgeDocumentPut(ctx context.Context, inpu
 }
 
 func TestKnowledgePutRecoveryNeedsExplicitSourceAndPreservesImmutableCommand(t *testing.T) {
-	a := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "owner"}
+	a := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "owner"}
 	raw := []byte("immutable")
 	input := agentsdk.KnowledgeDocumentIndexContent{DocumentID: "remote", Filename: "page.md", Bytes: int64(len(raw)), SHA256: "sha256", Content: bytes.NewReader(raw), RequestID: "request", AccessPolicySHA256: "policy", PermissionIDs: []string{"page:read"}}
 	var unsupported struct {

@@ -1,0 +1,1 @@
+import{j as a}from"./index-CEbFtWkn.js";import{r as e}from"./styles-BFPqBWlM.js";function i({host:t,children:o}){if(!o)return null;const r=a.jsx("div",{className:"knowledge-page-export-actions",children:o});return t?e.createPortal(r,t):r}export{i as P};

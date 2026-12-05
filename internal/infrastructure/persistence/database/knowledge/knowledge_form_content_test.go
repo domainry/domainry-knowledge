@@ -7,7 +7,7 @@ import (
 	knowledgesdk "github.com/domainry/domainry-knowledge-sdk"
 )
 
-const canonicalFormFixture = `{"schema_version":1,"display":"form","components":[{"type":"textfield","key":"name","label":"姓名","description":"请填写真实姓名","placeholder":"张三","input":true,"validate":{"required":true,"minLength":2,"maxLength":40}},{"type":"radio","key":"attend","label":"是否参加","input":true,"validate":{"required":true},"values":[{"label":"参加","value":"yes"},{"label":"不参加","value":"no"}]},{"type":"number","key":"guests","label":"同行人数","input":true,"validate":{"required":false,"min":0,"max":10},"conditional":{"show":true,"when":"attend","eq":"yes"}}],"settings":{"submission_role":"reader","allow_multiple_submissions":false,"opens_at":"2026-10-01T00:00:00Z","closes_at":"2026-12-01T00:00:00Z","confirmation_message":"提交成功"}}`
+const canonicalFormFixture = `{"schema_version":1,"display":"form","components":[{"type":"textfield","key":"name","label":"姓名","description":"请填写真实姓名","placeholder":"张三","input":true,"validate":{"required":true,"minLength":2,"maxLength":40}},{"type":"radio","key":"attend","label":"是否参加","input":true,"validate":{"required":true},"values":[{"label":"参加","value":"yes"},{"label":"不参加","value":"no"}]},{"type":"number","key":"guests","label":"同行人数","input":true,"validate":{"required":false,"min":0,"max":10},"conditional":{"show":true,"when":"attend","eq":"yes"}}],"settings":{"submission_role":"reader","allow_multiple_submissions":false,"opens_at":"","closes_at":"","confirmation_message":"提交成功"}}`
 
 func TestKnowledgeFormCanonicalSchemaAndSearchText(t *testing.T) {
 	normalized, err := normalizedTypedPageContent(knowledgesdk.KnowledgePageTypeForm, knowledgesdk.PageContentSchemaVersion, canonicalFormFixture, "")
@@ -42,7 +42,7 @@ func TestKnowledgeFormCanonicalSchemaRejectsUnsafeOrAmbiguousDefinitions(t *test
 		"duplicate key":        strings.Replace(canonicalFormFixture, `"key":"guests"`, `"key":"name"`, 1),
 		"dangling condition":   strings.Replace(canonicalFormFixture, `"when":"attend"`, `"when":"missing"`, 1),
 		"invalid option value": strings.Replace(canonicalFormFixture, `"value":"yes"`, `"value":"not allowed"`, 1),
-		"invalid deadline":     strings.Replace(canonicalFormFixture, `"closes_at":"2026-12-01T00:00:00Z"`, `"closes_at":"2026-09-01T00:00:00Z"`, 1),
+		"invalid deadline":     strings.Replace(canonicalFormFixture, `"opens_at":"","closes_at":""`, `"opens_at":"2026-10-01T00:00:00Z","closes_at":"2026-09-01T00:00:00Z"`, 1),
 		"invalid role":         strings.Replace(canonicalFormFixture, `"submission_role":"reader"`, `"submission_role":"guest"`, 1),
 		"self condition":       strings.Replace(canonicalFormFixture, `"when":"attend"`, `"when":"guests"`, 1),
 	}

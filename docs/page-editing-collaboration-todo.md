@@ -18,7 +18,7 @@
 - `internal/infrastructure/persistence/database/knowledge/knowledge_library_store.go` 已有工作区隔离、实时成员过滤、最后一名 manager 保护和基于 `revision` 的 compare-and-set。
 - `internal/application/knowledge/knowledge_document.go` 与 `knowledge_document_worker.go` 已有不可变原件、分片上传、安全扫描、持久任务、索引、重试、重建索引和删除恢复。
 - `internal/application/knowledge/knowledge_document_source.go` 已在检索、读取、历史复用时复核当前库权限、文档版本、索引代次和内容摘要。
-- `frontend/src/KnowledgeWorkspace.tsx` 已有检索、资料库、知识源、文件和成员页面；`frontend/src/types.ts` 通过 `KnowledgeClient` 保持产品路由、凭证和 UI 包解耦。
+- `frontend/src/KnowledgeTenant.tsx` 已有检索、资料库、知识源、文件和成员页面；`frontend/src/types.ts` 通过 `KnowledgeClient` 保持产品路由、凭证和 UI 包解耦。
 - 当前数据库由 `internal/infrastructure/persistence/database/knowledge/migrations.go` 的 fresh schema version 1 一次建立，符合“未上线、直接改最终结构”的前提。
 
 ### 1.2 当前真正缺失的能力
@@ -132,7 +132,7 @@
 
 - [x] 新建一份 code-owned `KnowledgeResourcePolicy`，集中声明每个 Action 所需的最低库角色和附加规则。
 - [x] application service 只用 stable Action key 调用授权，不再传 `libraries_update`、`documents_upload` 这类无 namespace 字符串。
-- [x] store 只保护数据不变量和 workspace/library membership，不重复解释 Identity 功能权限。
+- [x] store 只保护数据不变量和 tenant/library membership，不重复解释 Identity 功能权限。
 - [x] 每次敏感读取、写入提交前及耗时外部调用后重新验证当前成员与 Identity 主体，保持当前“撤权立即收敛”的行为。
 - [x] 统一 403、404、409：无成员关系不泄露资源存在性，Action 被拒绝返回 403，CAS 冲突返回 409。
 
@@ -176,7 +176,7 @@
 - [x] `_knowledge_page_comments`：评论/回复、锚点、引用版本、作者、resolved 状态、revision 和时间。
 - [x] `_knowledge_page_attachments`：页面与现有 `KnowledgeDocument` 的关系、标题、排序及创建者；不复制文件内容地址。
 - [x] 为库树遍历、同级排序、版本倒序、评论线程和主体删除增加有界索引。
-- [x] 把新表加入 `ownership.go`，逐表写清 workspace scope、保留策略、主体擦除及级联删除规则。
+- [x] 把新表加入 `ownership.go`，逐表写清 tenant scope、保留策略、主体擦除及级联删除规则。
 - [x] 所有 DDL/DML 使用 `domainry-orm`；SQLite、MySQL、PostgreSQL 从同一 schema 声明渲染。
 
 ### P1.3 页面不变量
@@ -252,7 +252,7 @@
 - [x] 为 Audit SDK 注册 Knowledge-owned event family，或先完成平台认可的 owner 接入；不把 Knowledge 事件塞进不属于它的 Identity family。
 - [x] module host 提供窄 `AuditAppender`，SaaS 通过受信 service boundary 写审计；Knowledge 不直接持有 Audit store。
 - [x] 审计至少覆盖：库设置、成员变更、页面创建/移动/归档/恢复/发布、版本恢复、评论管理、知识源和文件管理。
-- [x] 审计记录 actor、workspace、library/page/version、request/idempotency、before/after 摘要；正文和评论全文不进入审计 metadata。
+- [x] 审计记录 actor、tenant、library/page/version、request/idempotency、before/after 摘要；正文和评论全文不进入审计 metadata。
 - [x] 普通“页面活动”由版本与评论投影生成；治理审计由 Audit 查询，不新增第三份 activity 真相。
 
 ## 7. 前端页面体系 TODO
@@ -613,7 +613,7 @@ P0-P7 完成的是 Knowledge 页面、权限、版本、检索与原生编辑器
 - [x] 增加子页面列表、目录导航和知识库动态 Block。
 - [x] 页面移动、重命名、归档或撤权后同步更新引用状态，不通过复制标题维持假关联。
 
-阶段实现记录（个人页面组织，2026-10-21）：新增 Knowledge-owned 页面个人状态表，按 workspace、library、page 和 user 隔离收藏、订阅、快捷排序、最近访问与最近编辑；所有写入使用幂等键与 revision CAS，创建、复制、模板实例化、文档更新会由服务端记录最近编辑，显式打开页面才记录最近访问。收藏、订阅、快捷、最近访问、最近编辑和回收站均由受权集合接口分页返回，读取时重新检查当前资料库成员和页面/子树 ACL，reader 只获得已发布元数据；归档页只进入 editor/manager 可见回收站，不依赖浏览器 `localStorage` 或 IndexedDB 充当业务真相。页面工具栏提供收藏、订阅和快捷的可访问切换按钮，左侧同一知识条目栏提供全部/快捷/收藏/最近/编辑/订阅/回收站视图及加载、空状态、刷新和筛选；归档会先持久化待提交编辑并关闭协作会话，再移入回收站，恢复沿用原稳定 page ID。浏览器隔离环境真实验证六类个人集合、归档、回收站打开和恢复；同时修复编辑态归档后短暂显示 `knowledge.page_not_found`：根因是归档接口撤销协作会话时前端仍处于编辑模式，现先 flush 编辑并退出协作再归档。前端 86/86 测试、类型检查与应用生产构建，主仓库相关 Go 包及 SDK 全量 Go 测试均通过，浏览器与服务端日志无错误。
+阶段实现记录（个人页面组织，2026-10-21）：新增 Knowledge-owned 页面个人状态表，按 tenant、library、page 和 user 隔离收藏、订阅、快捷排序、最近访问与最近编辑；所有写入使用幂等键与 revision CAS，创建、复制、模板实例化、文档更新会由服务端记录最近编辑，显式打开页面才记录最近访问。收藏、订阅、快捷、最近访问、最近编辑和回收站均由受权集合接口分页返回，读取时重新检查当前资料库成员和页面/子树 ACL，reader 只获得已发布元数据；归档页只进入 editor/manager 可见回收站，不依赖浏览器 `localStorage` 或 IndexedDB 充当业务真相。页面工具栏提供收藏、订阅和快捷的可访问切换按钮，左侧同一知识条目栏提供全部/快捷/收藏/最近/编辑/订阅/回收站视图及加载、空状态、刷新和筛选；归档会先持久化待提交编辑并关闭协作会话，再移入回收站，恢复沿用原稳定 page ID。浏览器隔离环境真实验证六类个人集合、归档、回收站打开和恢复；同时修复编辑态归档后短暂显示 `knowledge.page_not_found`：根因是归档接口撤销协作会话时前端仍处于编辑模式，现先 flush 编辑并退出协作再归档。前端 86/86 测试、类型检查与应用生产构建，主仓库相关 Go 包及 SDK 全量 Go 测试均通过，浏览器与服务端日志无错误。
 
 阶段实现记录（共享页面属性，2026-10-21）：新增独立于正文版本的 Knowledge-owned 页面属性与规范化标签表，标签、当前知识库成员负责人、状态、六类自定义属性和复核时间使用独立 revision CAS 与幂等键保存；更新属性不会制造草稿 revision、发布版本或历史版本。负责人只描述责任人，不改变访问权限；负责人和人员属性必须是当前知识库成员，成员被移除时服务端在同一事务中清除对应引用。页面标题区展示状态、负责人、复核时间和标签摘要，页面属性视图提供成员筛选、类型校验、重新加载、冲突提示与明确的“未保存”状态。Go 的 `time.Time` 零值即使带 `omitempty` 仍会输出公元 1 年时间，根因修正为可空时间 DTO，并在前端对异常旧时间作防御性归一化。隔离浏览器真实验证标签、状态、负责人、复核时间及文本/数字/人员属性保存，metadata revision 从 0 增至 2，刷新后全部回读且浏览器控制台无错误。
 

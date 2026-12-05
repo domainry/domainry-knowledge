@@ -13,7 +13,7 @@ knowledge-server（产品宿主）
     └── 可选 Knowledge Base provider
 ```
 
-Identity 和 Knowledge 是宿主内的并列模块。宿主先初始化 Identity，再把认证后的请求主体注入 Knowledge HTTP Adapter；Knowledge 领域、SDK、存储和前端均不依赖 Agent。权限由 Identity Action 目录和 `knowledge_admin` 产品角色提供，浏览器不能提交或覆盖 `workspace_id`、`user_id`、`role_key` 等权威字段。
+Identity 和 Knowledge 是宿主内的并列模块。宿主先初始化 Identity，再把认证后的请求主体注入 Knowledge HTTP Adapter；Knowledge 领域、SDK、存储和前端均不依赖 Agent。权限由 Identity Action 目录和 `knowledge_admin` 产品角色提供，浏览器不能提交或覆盖 `tenant_id`、`user_id`、`role_key` 等权威字段。
 
 宿主拥有一份数据库连接和迁移账本。Identity 与 Knowledge 各自登记自己拥有的表，不会创建 Agent 会话表，也不使用 `go.work`。
 
@@ -72,7 +72,7 @@ S3 凭据使用 AWS SDK 标准凭据链，不放进上述公开配置。`KNOWLED
 | `KNOWLEDGE_HTTP_ADDR` | `127.0.0.1:8092` |
 | `KNOWLEDGE_ORIGIN` | `http://127.0.0.1:8092`，必须与浏览器访问 Origin 完全一致 |
 | `KNOWLEDGE_RUNTIME_ID` | `knowledge` |
-| `KNOWLEDGE_WORKSPACE_ID` | `knowledge-workspace` |
+| `KNOWLEDGE_TENANT_ID` | `knowledge-tenant` |
 | `KNOWLEDGE_APPLICATION_KEY` | `knowledge` |
 | `KNOWLEDGE_DATABASE_PATH` | `data/knowledge.db` |
 | `KNOWLEDGE_STORAGE_PATH` | `data/knowledge-storage` |
@@ -124,7 +124,7 @@ Identity 模块自身的项目配置仍使用 `IDENTITY_MODULE_*` 环境变量�
 | `KNOWLEDGE_PROVIDER_API_KEY` | 服务端凭据，不会下发浏览器 |
 | `KNOWLEDGE_PROVIDER_TEAM_ID` | 上游团队 ID |
 | `KNOWLEDGE_PROVIDER_KB_ID` | 上游知识库 ID |
-| `KNOWLEDGE_PROVIDER_WORKSPACE_ID` | 可省略；默认使用 `KNOWLEDGE_WORKSPACE_ID` |
+| `KNOWLEDGE_PROVIDER_WORKSPACE_ID` | 可省略；默认使用 `KNOWLEDGE_TENANT_ID` |
 | `KNOWLEDGE_PROVIDER_DOCUMENT_MANAGEMENT` | 启用上传、索引和删除时设为 `true` |
 | `KNOWLEDGE_PROVIDER_DOCUMENT_PERMISSION_IDS` | 服务端持有的文档权限 ID JSON 数组 |
 | `KNOWLEDGE_PROVIDER_READ_PERMISSION_IDS` | 检索权限 ID JSON 数组 |

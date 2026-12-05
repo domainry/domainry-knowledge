@@ -36,7 +36,7 @@ func TestDocumentIsolationReceiptsAndImmutableVersions(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	a := sdk.Authority{Known: true, RuntimeID: "r", WorkspaceID: "w", UserID: "a"}
+	a := sdk.Authority{Known: true, RuntimeID: "r", TenantID: "w", UserID: "a"}
 	validate := func(_, next *Record) error { next.Status = "draft"; return nil }
 	in := Write{ClientID: "one", Title: "One", Data: json.RawMessage(`{}`)}
 	r, e := s.Save(t.Context(), "requirements", in, a, validate)
@@ -77,7 +77,7 @@ func TestDocumentIsolationReceiptsAndImmutableVersions(t *testing.T) {
 	if e != nil || old.Title != "One" {
 		t.Fatal("old version changed")
 	}
-	for _, other := range []sdk.Authority{{Known: true, RuntimeID: "r", WorkspaceID: "w", UserID: "b"}, {Known: true, RuntimeID: "r", WorkspaceID: "other", UserID: "a"}} {
+	for _, other := range []sdk.Authority{{Known: true, RuntimeID: "r", TenantID: "w", UserID: "b"}, {Known: true, RuntimeID: "r", TenantID: "other", UserID: "a"}} {
 		if _, e = s.Get(t.Context(), "requirements", r.RecordID, 0, other); e == nil {
 			t.Fatal("scope escaped")
 		}
@@ -138,7 +138,7 @@ func TestStructuredRecordSchemaAndPaginationUsePhysicalIDs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a := sdk.Authority{Known: true, RuntimeID: "r", WorkspaceID: "w", UserID: "u"}
+	a := sdk.Authority{Known: true, RuntimeID: "r", TenantID: "w", UserID: "u"}
 	validate := func(_, _ *Record) error { return nil }
 	for _, clientID := range []string{"one", "two", "three"} {
 		if _, err = store.Save(t.Context(), "requirements", Write{ClientID: clientID, Title: clientID, Data: json.RawMessage(`{}`)}, a, validate); err != nil {

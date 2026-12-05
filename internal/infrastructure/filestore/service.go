@@ -79,13 +79,13 @@ func (service *Service) UploadStream(ctx context.Context, authority knowledgefil
 	if input.ContentType == "" || len(input.ContentType) > 128 {
 		return out, failure("bad_request", "knowledge.file_invalid")
 	}
-	identity := digest([]string{service.runtimeID, authority.WorkspaceID, authority.SubjectID, input.ClientID})
-	id, err := entityid.Derive("art", "knowledge.upload-file", service.runtimeID, authority.WorkspaceID, authority.SubjectID, input.ClientID)
+	identity := digest([]string{service.runtimeID, authority.TenantID, authority.SubjectID, input.ClientID})
+	id, err := entityid.Derive("art", "knowledge.upload-file", service.runtimeID, authority.TenantID, authority.SubjectID, input.ClientID)
 	if err != nil {
 		return out, err
 	}
 	idempotencyKey := "uploads-file:" + identity
-	if current, found, err := service.store.ByID(ctx, authority.WorkspaceID, id); err != nil {
+	if current, found, err := service.store.ByID(ctx, authority.TenantID, id); err != nil {
 		return out, err
 	} else if found {
 		if sameUpload(current, authority, input, idempotencyKey) {
@@ -93,7 +93,7 @@ func (service *Service) UploadStream(ctx context.Context, authority knowledgefil
 		}
 		return out, failure("conflict", "knowledge.file_idempotency_conflict")
 	}
-	info, err := service.writer.PutImmutableStream(ctx, authority.WorkspaceID, "uploads-file:"+id, input.SHA256, input.SizeBytes, input.Content)
+	info, err := service.writer.PutImmutableStream(ctx, authority.TenantID, "uploads-file:"+id, input.SHA256, input.SizeBytes, input.Content)
 	if err != nil {
 		return out, err
 	}
@@ -101,9 +101,9 @@ func (service *Service) UploadStream(ctx context.Context, authority knowledgefil
 		if resultErr == nil {
 			return
 		}
-		current, found, readErr := service.store.ByID(context.WithoutCancel(ctx), authority.WorkspaceID, id)
+		current, found, readErr := service.store.ByID(context.WithoutCancel(ctx), authority.TenantID, id)
 		if readErr == nil && (!found || current.StorageReference != info.Reference) {
-			_ = service.content.Delete(context.WithoutCancel(ctx), authority.WorkspaceID, info.Reference)
+			_ = service.content.Delete(context.WithoutCancel(ctx), authority.TenantID, info.Reference)
 		}
 	}()
 	if strings.TrimSpace(info.Reference) == "" || !strings.EqualFold(info.SHA256, input.SHA256) || info.Size != input.SizeBytes {
@@ -111,11 +111,11 @@ func (service *Service) UploadStream(ctx context.Context, authority knowledgefil
 	}
 	now := service.now()
 	value := sharedartifact.Artifact{
-		ArtifactID: id, WorkspaceID: authority.WorkspaceID, Owner: sharedartifact.OwnerUploads, Kind: fileKind,
+		ArtifactID: id, TenantID: authority.TenantID, Owner: sharedartifact.OwnerUploads, Kind: fileKind,
 		IdempotencyKey: idempotencyKey, CreatedBy: authority.SubjectID, Filename: input.Filename, MediaType: input.ContentType,
 		ContentSHA256: input.SHA256, SizeBytes: input.SizeBytes, StorageReference: info.Reference,
 		Status: sharedartifact.StatusAvailable, ScanStatus: sharedartifact.ScanNotRequired,
-		AuthorizationScopeSHA256: digest([]string{authority.RuntimeID, authority.WorkspaceID, authority.SubjectID}),
+		AuthorizationScopeSHA256: digest([]string{authority.RuntimeID, authority.TenantID, authority.SubjectID}),
 		Metadata:                 json.RawMessage(`{}`), CreatedAt: now, UpdatedAt: now,
 	}
 	registered, _, err := service.store.Register(ctx, value)
@@ -141,7 +141,7 @@ func (service *Service) Download(ctx context.Context, authority knowledgefiles.A
 	if err != nil {
 		return knowledgefiles.Download{}, err
 	}
-	reader, err := service.content.Open(ctx, value.WorkspaceID, value.StorageReference)
+	reader, err := service.content.Open(ctx, value.TenantID, value.StorageReference)
 	if err != nil {
 		if errors.Is(err, sharedartifact.ErrContentNotFound) {
 			return knowledgefiles.Download{}, failure("not_found", "knowledge.file_content_not_found")
@@ -157,7 +157,7 @@ func (service *Service) Download(ctx context.Context, authority knowledgefiles.A
 	if int64(len(raw)) != value.SizeBytes || hex.EncodeToString(sum[:]) != value.ContentSHA256 {
 		return knowledgefiles.Download{}, failure("unavailable", "knowledge.file_content_mismatch")
 	}
-	current, found, err := service.store.ByID(ctx, value.WorkspaceID, value.ArtifactID)
+	current, found, err := service.store.ByID(ctx, value.TenantID, value.ArtifactID)
 	if err != nil {
 		return knowledgefiles.Download{}, err
 	}
@@ -183,7 +183,7 @@ func (service *Service) Bind(ctx context.Context, authority knowledgefiles.Autho
 		return failure("bad_request", "knowledge.file_binding_invalid")
 	}
 	_, _, err = service.store.Bind(ctx, sharedartifact.Binding{
-		WorkspaceID: authority.WorkspaceID, ArtifactID: id,
+		TenantID: authority.TenantID, ArtifactID: id,
 		Owner: binding.Owner, Kind: sharedartifact.BindingObjectField, ResourceType: binding.ResourceType,
 		ResourceID: binding.ResourceID, FieldKey: binding.FieldKey, Metadata: json.RawMessage(`{}`), CreatedAt: service.now(),
 	})
@@ -198,7 +198,7 @@ func (service *Service) Delete(ctx context.Context, authority knowledgefiles.Aut
 	if !fileID.MatchString(id) {
 		return failure("bad_request", "knowledge.file_reference_invalid")
 	}
-	value, found, err := service.store.ByID(ctx, authority.WorkspaceID, id)
+	value, found, err := service.store.ByID(ctx, authority.TenantID, id)
 	if err != nil {
 		return err
 	}
@@ -211,7 +211,7 @@ func (service *Service) Delete(ctx context.Context, authority knowledgefiles.Aut
 	if value.Status == sharedartifact.StatusDeleted {
 		return nil
 	}
-	bindings, err := service.store.Bindings(ctx, authority.WorkspaceID, id)
+	bindings, err := service.store.Bindings(ctx, authority.TenantID, id)
 	if err != nil {
 		return err
 	}
@@ -219,7 +219,7 @@ func (service *Service) Delete(ctx context.Context, authority knowledgefiles.Aut
 		return failure("conflict", "knowledge.file_in_use")
 	}
 	if value.Status == sharedartifact.StatusAvailable {
-		changed, transitionErr := service.store.Transition(ctx, authority.WorkspaceID, id, sharedartifact.StatusAvailable, sharedartifact.StatusExpired, value.ScanStatus, service.now())
+		changed, transitionErr := service.store.Transition(ctx, authority.TenantID, id, sharedartifact.StatusAvailable, sharedartifact.StatusExpired, value.ScanStatus, service.now())
 		if transitionErr != nil {
 			return transitionErr
 		}
@@ -231,15 +231,15 @@ func (service *Service) Delete(ctx context.Context, authority knowledgefiles.Aut
 	if value.Status != sharedartifact.StatusExpired {
 		return failure("conflict", "knowledge.file_state_conflict")
 	}
-	if err = service.content.Delete(ctx, authority.WorkspaceID, value.StorageReference); err != nil && !errors.Is(err, sharedartifact.ErrContentNotFound) {
+	if err = service.content.Delete(ctx, authority.TenantID, value.StorageReference); err != nil && !errors.Is(err, sharedartifact.ErrContentNotFound) {
 		return err
 	}
-	changed, err := service.store.Transition(ctx, authority.WorkspaceID, id, sharedartifact.StatusExpired, sharedartifact.StatusDeleted, value.ScanStatus, service.now())
+	changed, err := service.store.Transition(ctx, authority.TenantID, id, sharedartifact.StatusExpired, sharedartifact.StatusDeleted, value.ScanStatus, service.now())
 	if err != nil {
 		return err
 	}
 	if !changed {
-		current, currentFound, readErr := service.store.ByID(ctx, authority.WorkspaceID, id)
+		current, currentFound, readErr := service.store.ByID(ctx, authority.TenantID, id)
 		if readErr != nil {
 			return readErr
 		}
@@ -258,7 +258,7 @@ func (service *Service) get(ctx context.Context, authority knowledgefiles.Author
 	if !fileID.MatchString(id) {
 		return sharedartifact.Artifact{}, failure("bad_request", "knowledge.file_reference_invalid")
 	}
-	value, found, err := service.store.ByID(ctx, authority.WorkspaceID, id)
+	value, found, err := service.store.ByID(ctx, authority.TenantID, id)
 	if err != nil {
 		return sharedartifact.Artifact{}, err
 	}
@@ -269,24 +269,24 @@ func (service *Service) get(ctx context.Context, authority knowledgefiles.Author
 }
 
 func (service *Service) authorize(authority knowledgefiles.Authority) error {
-	if authority.RuntimeID != strings.TrimSpace(authority.RuntimeID) || authority.WorkspaceID != strings.TrimSpace(authority.WorkspaceID) || authority.SubjectID != strings.TrimSpace(authority.SubjectID) {
+	if authority.RuntimeID != strings.TrimSpace(authority.RuntimeID) || authority.TenantID != strings.TrimSpace(authority.TenantID) || authority.SubjectID != strings.TrimSpace(authority.SubjectID) {
 		return failure("forbidden", "knowledge.file_authority_invalid")
 	}
 	if authority.RuntimeID != service.runtimeID {
 		return failure("forbidden", "knowledge.runtime_mismatch")
 	}
-	if !stableID.MatchString(authority.WorkspaceID) || !stableID.MatchString(authority.SubjectID) {
+	if !stableID.MatchString(authority.TenantID) || !stableID.MatchString(authority.SubjectID) {
 		return failure("forbidden", "knowledge.file_authority_invalid")
 	}
 	return nil
 }
 
 func sameUpload(value sharedartifact.Artifact, authority knowledgefiles.Authority, input knowledgefiles.StreamUpload, idempotencyKey string) bool {
-	return value.WorkspaceID == authority.WorkspaceID && value.Owner == sharedartifact.OwnerUploads && value.Kind == fileKind && value.IdempotencyKey == idempotencyKey && value.CreatedBy == authority.SubjectID && value.Filename == input.Filename && value.MediaType == input.ContentType && value.ContentSHA256 == input.SHA256 && value.SizeBytes == input.SizeBytes && value.Status == sharedartifact.StatusAvailable
+	return value.TenantID == authority.TenantID && value.Owner == sharedartifact.OwnerUploads && value.Kind == fileKind && value.IdempotencyKey == idempotencyKey && value.CreatedBy == authority.SubjectID && value.Filename == input.Filename && value.MediaType == input.ContentType && value.ContentSHA256 == input.SHA256 && value.SizeBytes == input.SizeBytes && value.Status == sharedartifact.StatusAvailable
 }
 
 func fileView(value sharedartifact.Artifact) knowledgefiles.File {
-	return knowledgefiles.File{ID: value.ArtifactID, WorkspaceID: value.WorkspaceID, CreatedBy: value.CreatedBy, Filename: value.Filename, ContentType: value.MediaType, SizeBytes: value.SizeBytes, SHA256: value.ContentSHA256, CreatedAt: value.CreatedAt}
+	return knowledgefiles.File{ID: value.ArtifactID, TenantID: value.TenantID, CreatedBy: value.CreatedBy, Filename: value.Filename, ContentType: value.MediaType, SizeBytes: value.SizeBytes, SHA256: value.ContentSHA256, CreatedAt: value.CreatedAt}
 }
 
 func normalizeContentType(supplied string, data []byte) string {

@@ -73,7 +73,7 @@ func TestKnowledgeDocumentLifecycleUsesScopedConnector(t *testing.T) {
 		_ = json.NewEncoder(w).Encode(map[string]any{"err_code": 0, "data": map[string]any{"doc_id": "doc-1", "status": phase, "chunks": []any{}}})
 	}))
 	defer server.Close()
-	config := KnowledgeConfig{BaseURL: server.URL, APIKey: "private-key", TeamID: "team", KBID: "kb", WorkspaceID: "workspace", Client: server.Client(), DocumentSourceProvider: "verdent_knowledge", DocumentSourceID: "verdent-main"}
+	config := KnowledgeConfig{BaseURL: server.URL, APIKey: "private-key", TeamID: "team", KBID: "kb", WorkspaceID: "tenant", Client: server.Client(), DocumentSourceProvider: "verdent_knowledge", DocumentSourceID: "verdent-main"}
 	read, err := newKnowledgeWithOfficialAdapter(config)
 	if err != nil {
 		t.Fatal(err)
@@ -104,9 +104,9 @@ func TestKnowledgeDocumentLifecycleUsesScopedConnector(t *testing.T) {
 		t.Fatal("preflight absence missing", err)
 	}
 	foreign := a
-	foreign.WorkspaceID = "other"
+	foreign.TenantID = "other"
 	if err := source.PutKnowledgeDocument(t.Context(), content, foreign); err == nil {
-		t.Fatal("foreign workspace wrote document")
+		t.Fatal("foreign tenant wrote document")
 	}
 	if err := source.PutKnowledgeDocument(t.Context(), content, a); err != nil {
 		t.Fatal(err)

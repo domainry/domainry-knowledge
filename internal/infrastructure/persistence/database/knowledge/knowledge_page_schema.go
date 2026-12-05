@@ -46,7 +46,7 @@ func knowledgePageSchema(d modulehost.Dialect) ([]string, error) {
 	statements := make([]string, 0, 20)
 	tables := []*ormschema.TableBuilder{
 		ormschema.NewTableWithRequiredColumns(d, knowledgePageTable, physicalID()).IfNotExists().Columns(
-			required("scope_key", ormschema.TextKey(64)), required("page_id", ormschema.TextKey(96)), required("workspace_id", ormschema.TextKey(255)).DefaultValue(""), required("library_id", ormschema.TextKey(96)),
+			required("scope_key", ormschema.TextKey(64)), required("page_id", ormschema.TextKey(96)), required("tenant_id", ormschema.TextKey(255)).DefaultValue(""), required("library_id", ormschema.TextKey(96)),
 			required("parent_page_id", ormschema.TextKey(96)), required("rank", ormschema.TextKey(96)), required("state", ormschema.TextKey(16)),
 			required("published_parent_page_id", ormschema.TextKey(96)), required("published_rank", ormschema.TextKey(96)),
 			required("revision", ormschema.BigInt()), required("published_version", ormschema.BigInt()), required("trace_execution_id", ormschema.TextKey(191)).DefaultValue(""), required("trace_attempt", ormschema.BigInt()).DefaultValue(0), required("updated_at", ormschema.BigInt()),
@@ -180,7 +180,7 @@ func knowledgePageSchema(d modulehost.Dialect) ([]string, error) {
 		).PrimaryKey("id").Unique("scope_key", "user_id", "page_id"),
 		ormschema.NewTableWithRequiredColumns(d, knowledgePageMetadataTable, physicalID()).IfNotExists().Columns(
 			required("scope_key", ormschema.TextKey(64)), required("page_id", ormschema.TextKey(96)), required("library_id", ormschema.TextKey(96)),
-			required("runtime_id", ormschema.TextKey(255)), required("workspace_id", ormschema.TextKey(255)),
+			required("runtime_id", ormschema.TextKey(255)), required("tenant_id", ormschema.TextKey(255)),
 			required("owner_user_id", ormschema.TextKey(255)), required("content_admin_count", ormschema.BigInt()), required("status", ormschema.TextKey(24)),
 			required("next_review_at", ormschema.BigInt()), required("review_interval_days", ormschema.BigInt()), required("last_reviewed_at", ormschema.BigInt()),
 			required("archive_retention_days", ormschema.BigInt()), required("archived_at", ormschema.BigInt()), required("retain_until", ormschema.BigInt()),
@@ -216,7 +216,7 @@ func knowledgePageSchema(d modulehost.Dialect) ([]string, error) {
 		).PrimaryKey("id").Unique("scope_key", "event_id", "subscription_id"),
 		ormschema.NewTableWithRequiredColumns(d, knowledgeAIExecutionTable, physicalID()).IfNotExists().Columns(
 			required("scope_key", ormschema.TextKey(64)), required("execution_id", ormschema.TextKey(96)), required("library_id", ormschema.TextKey(96)), required("page_id", ormschema.TextKey(96)),
-			required("runtime_id", ormschema.TextKey(255)), required("workspace_id", ormschema.TextKey(255)), required("user_id", ormschema.TextKey(255)), required("session_id", ormschema.TextKey(96)),
+			required("runtime_id", ormschema.TextKey(255)), required("tenant_id", ormschema.TextKey(255)), required("user_id", ormschema.TextKey(255)), required("session_id", ormschema.TextKey(96)),
 			required("state", ormschema.TextKey(16)), required("revision", ormschema.BigInt()), required("attempt", ormschema.BigInt()), required("not_before", ormschema.BigInt()),
 			required("lease_until", ormschema.BigInt()), required("fence", ormschema.BigInt()), required("updated_at", ormschema.BigInt()),
 			required("request_key", ormschema.TextKey(64)), required("request_hash", ormschema.TextKey(64)), required("payload_json", ormschema.LongText()),
@@ -233,7 +233,7 @@ func knowledgePageSchema(d modulehost.Dialect) ([]string, error) {
 		ormschema.NewIndex(d, "idx_knowledge_pages_tree", knowledgePageTable).Columns("scope_key", "library_id", "parent_page_id", "state", "rank", "page_id"),
 		ormschema.NewIndex(d, "idx_knowledge_pages_published_tree", knowledgePageTable).Columns("scope_key", "library_id", "published_parent_page_id", "state", "published_rank", "page_id"),
 		ormschema.NewIndex(d, "idx_knowledge_pages_library", knowledgePageTable).Columns("scope_key", "library_id", "state", "page_id"),
-		ormschema.NewIndex(d, "idx_knowledge_pages_trace", knowledgePageTable).Columns("workspace_id", "trace_execution_id"),
+		ormschema.NewIndex(d, "idx_knowledge_pages_trace", knowledgePageTable).Columns("tenant_id", "trace_execution_id"),
 		ormschema.NewIndex(d, "idx_knowledge_page_versions_desc", knowledgePageVersionTable).Columns("scope_key", "page_id", "version"),
 		ormschema.NewIndex(d, "idx_knowledge_page_comments_thread", knowledgePageCommentTable).Columns("scope_key", "page_id", "resolved", "parent_comment_id", "comment_id"),
 		ormschema.NewIndex(d, "idx_knowledge_page_comments_author", knowledgePageCommentTable).Columns("scope_key", "author_user_id", "page_id", "comment_id"),

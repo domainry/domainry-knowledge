@@ -31,7 +31,7 @@ const reference = {
   quote: "Selected content",
   deepLink: "https://knowledge.example.test/?knowledge_page=page",
   accessToken: "must-not-cross-the-host-boundary",
-  workspaceId: "must-not-cross-the-host-boundary",
+  tenantId: "must-not-cross-the-host-boundary",
 } as const;
 
 test("selection reference parser returns a bounded credential-free wire value", () => {

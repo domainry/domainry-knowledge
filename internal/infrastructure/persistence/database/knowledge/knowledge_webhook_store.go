@@ -78,7 +78,7 @@ func containsWebhookEvent(values []string, eventType string) bool {
 }
 
 func sameKnowledgeWebhookEvent(left, right knowledgesdk.KnowledgeWebhookEvent) bool {
-	return left.ID == right.ID && left.Type == right.Type && left.Action == right.Action && left.WorkspaceID == right.WorkspaceID && left.LibraryID == right.LibraryID && left.PageID == right.PageID && left.ResourceID == right.ResourceID && left.Version == right.Version && left.ActorUserID == right.ActorUserID
+	return left.ID == right.ID && left.Type == right.Type && left.Action == right.Action && left.TenantID == right.TenantID && left.LibraryID == right.LibraryID && left.PageID == right.PageID && left.ResourceID == right.ResourceID && left.Version == right.Version && left.ActorUserID == right.ActorUserID
 }
 
 func (s *Store) KnowledgeWebhookSubscriptions(ctx context.Context, libraryID string, a knowledgesdk.Authority) (out knowledgesdk.KnowledgeWebhookSubscriptionPage, err error) {
@@ -187,10 +187,10 @@ func (s *Store) UpdateKnowledgeWebhookSubscription(ctx context.Context, libraryI
 }
 
 func (s *Store) AppendKnowledgeWebhookEvent(ctx context.Context, event knowledgesdk.KnowledgeWebhookEvent) error {
-	if conversationAuthority(event.Authority) != nil || entityid.Validate("kwhevt", event.ID) != nil || knowledgeWebhookEventActions[event.Type] != event.Action || !validLibraryID(event.LibraryID) || event.PageID != "" && !validKnowledgePageID(event.PageID) || event.WorkspaceID != "" && event.WorkspaceID != event.Authority.WorkspaceID {
+	if conversationAuthority(event.Authority) != nil || entityid.Validate("kwhevt", event.ID) != nil || knowledgeWebhookEventActions[event.Type] != event.Action || !validLibraryID(event.LibraryID) || event.PageID != "" && !validKnowledgePageID(event.PageID) || event.TenantID != "" && event.TenantID != event.Authority.TenantID {
 		return conversationError("bad_request", "webhook_event_invalid")
 	}
-	event.ActorUserID, event.WorkspaceID, event.OccurredAt = event.Authority.UserID, event.Authority.WorkspaceID, event.OccurredAt.UTC().Truncate(time.Millisecond)
+	event.ActorUserID, event.TenantID, event.OccurredAt = event.Authority.UserID, event.Authority.TenantID, event.OccurredAt.UTC().Truncate(time.Millisecond)
 	if event.OccurredAt.IsZero() {
 		event.OccurredAt = time.Now().UTC().Truncate(time.Millisecond)
 	}

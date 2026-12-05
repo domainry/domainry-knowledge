@@ -56,14 +56,14 @@ func (host *Host) newHandler(options Options, knowledgeAdapters []modulehttp.Ada
 	}
 
 	mux.HandleFunc("GET /app/config", func(response http.ResponseWriter, _ *http.Request) {
-		writeJSON(response, http.StatusOK, map[string]any{"mode": "identity", "workspace_id": host.workspaceID, "runtime_id": host.runtimeID, "modules": []string{"identity", "knowledge"}})
+		writeJSON(response, http.StatusOK, map[string]any{"mode": "identity", "tenant_id": host.tenantID, "runtime_id": host.runtimeID, "modules": []string{"identity", "knowledge"}})
 	})
 	mux.Handle("GET /app/session", authentication.Authenticate(http.HandlerFunc(func(response http.ResponseWriter, request *http.Request) {
 		identity, _ := identitysdk.RequestIdentityFromContext(request.Context())
 		principal := identity.Principal
 		writeJSON(response, http.StatusOK, map[string]any{
-			"mode": "identity", "runtime_id": host.runtimeID, "workspace_id": principal.WorkspaceID,
-			"user_id": principal.UserID, "name": principal.User.Name, "scope": productScope(host.runtimeID, principal.WorkspaceID, principal.UserID),
+			"mode": "identity", "runtime_id": host.runtimeID, "tenant_id": principal.TenantID,
+			"user_id": principal.UserID, "name": principal.User.Name, "scope": productScope(host.runtimeID, principal.TenantID, principal.UserID),
 			"must_change_password": principal.MustChangePassword, "ready": true, "modules": []string{"identity", "knowledge"},
 		})
 	})))
@@ -138,12 +138,12 @@ func (host *Host) authenticateKnowledgeRoute(action string, applicationHandler, 
 			return
 		}
 		registration, allowed := host.trustedApplications.Authorize(string(principal.Application.ApplicationKey), action)
-		if !allowed || string(principal.Application.WorkspaceID) != host.workspaceID || principal.Audience != host.application.ApplicationKey {
+		if !allowed || string(principal.Application.TenantID) != host.tenantID || principal.Audience != host.application.ApplicationKey {
 			httpresponse.WriteError(response, request, httpresponse.Failure{Status: http.StatusForbidden, Code: "knowledge.trusted_application_denied"})
 			return
 		}
-		resolution, resolveErr := host.identity.Principals().Resolve(requestcontext.WithWorkspaceID(request.Context(), host.workspaceID), identitysdk.PrincipalResolutionRequest{SubjectID: identitysdk.SubjectID(registration.ServiceUserID)})
-		if resolveErr != nil || !resolution.Principal.Known || resolution.Principal.WorkspaceID != host.workspaceID || resolution.Principal.UserID != registration.ServiceUserID {
+		resolution, resolveErr := host.identity.Principals().Resolve(requestcontext.WithTenantID(request.Context(), host.tenantID), identitysdk.PrincipalResolutionRequest{SubjectID: identitysdk.SubjectID(registration.ServiceUserID)})
+		if resolveErr != nil || !resolution.Principal.Known || resolution.Principal.TenantID != host.tenantID || resolution.Principal.UserID != registration.ServiceUserID {
 			httpresponse.WriteError(response, request, httpresponse.Failure{Status: http.StatusForbidden, Code: "knowledge.trusted_application_principal_unavailable", Cause: resolveErr})
 			return
 		}
@@ -164,8 +164,8 @@ func mountRoute(mux *http.ServeMux, pattern string, handler http.Handler) (err e
 	return nil
 }
 
-func productScope(runtimeID, workspaceID, userID string) string {
-	payload, _ := json.Marshal([]string{runtimeID, workspaceID, userID})
+func productScope(runtimeID, tenantID, userID string) string {
+	payload, _ := json.Marshal([]string{runtimeID, tenantID, userID})
 	digest := sha256.Sum256(payload)
 	return hex.EncodeToString(digest[:])
 }
@@ -176,7 +176,7 @@ func authorityFromRequest(request *http.Request, runtimeID string) (knowledgesdk
 		return knowledgesdk.Authority{}, &knowledgesdk.Error{Class: "forbidden", Code: "knowledge.principal_required"}
 	}
 	principal := identity.Principal
-	return knowledgesdk.Authority{Known: true, RuntimeID: runtimeID, WorkspaceID: principal.WorkspaceID, UserID: principal.UserID, RoleKey: principal.RoleKey, OrgID: principal.OrgID, OrgScopeIDs: append([]string(nil), principal.OrgScopeIDs...), AccountType: principal.User.AccountType}, nil
+	return knowledgesdk.Authority{Known: true, RuntimeID: runtimeID, TenantID: principal.TenantID, UserID: principal.UserID, RoleKey: principal.RoleKey, OrgID: principal.OrgID, OrgScopeIDs: append([]string(nil), principal.OrgScopeIDs...), AccountType: principal.User.AccountType}, nil
 }
 
 type libraryRetrieval interface {

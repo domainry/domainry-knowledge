@@ -77,7 +77,7 @@ func NewService(repo any, runtimeID string, options Options, failures FailureRec
 func (*Service) Start(context.Context) {}
 func (*Service) Close()                {}
 func (s *Service) authorize(a agentsdk.Authority) error {
-	if !a.Known || a.RuntimeID != s.runtimeID || strings.TrimSpace(a.UserID) == "" || strings.TrimSpace(a.WorkspaceID) == "" || len(a.UserID) > 255 || len(a.WorkspaceID) > 255 {
+	if !a.Known || a.RuntimeID != s.runtimeID || strings.TrimSpace(a.UserID) == "" || strings.TrimSpace(a.TenantID) == "" || len(a.UserID) > 255 || len(a.TenantID) > 255 {
 		return conversationFailure("forbidden", "principal_required")
 	}
 	return nil

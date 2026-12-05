@@ -14,14 +14,14 @@ import (
 // input and never inferred from another product's conversation context.
 func (k *Knowledge) knowledgeAccessPolicy(ctx context.Context, authority knowledgesdk.Authority) ([]string, error) {
 	denied := func() error { return connector.PermanentError("knowledge_api.access_denied", nil) }
-	if !authority.Known || strings.TrimSpace(authority.RuntimeID) == "" || strings.TrimSpace(authority.UserID) == "" || strings.TrimSpace(authority.WorkspaceID) == "" {
+	if !authority.Known || strings.TrimSpace(authority.RuntimeID) == "" || strings.TrimSpace(authority.UserID) == "" || strings.TrimSpace(authority.TenantID) == "" {
 		return nil, denied()
 	}
-	if k.config.AuthorizeWorkspace != nil {
-		if err := k.config.AuthorizeWorkspace(ctx, authority); err != nil {
+	if k.config.AuthorizeTenant != nil {
+		if err := k.config.AuthorizeTenant(ctx, authority); err != nil {
 			return nil, denied()
 		}
-	} else if authority.WorkspaceID != k.config.WorkspaceID {
+	} else if authority.TenantID != k.config.WorkspaceID {
 		return nil, denied()
 	}
 	if k.config.PermissionIDs != nil {

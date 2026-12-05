@@ -81,14 +81,14 @@ func TestKnowledgeReceiptsRecheckCurrentRemoteAccessAndSource(t *testing.T) {
 					t.Fatal("revoked source reused", err)
 				}
 			}
-			for _, field := range []string{"runtime", "workspace", "user", "source", "library"} {
+			for _, field := range []string{"runtime", "tenant", "user", "source", "library"} {
 				other := a
 				copy := saved
 				switch field {
 				case "runtime":
 					other.RuntimeID = "other"
-				case "workspace":
-					other.WorkspaceID = "other"
+				case "tenant":
+					other.TenantID = "other"
 				case "user":
 					other.UserID = "other"
 				case "source":
@@ -228,7 +228,7 @@ func TestManagedKnowledgeSearchPreservesRetrievalDiagnostics(t *testing.T) {
 		fmt.Fprint(w, `{"hits":[{"record_id":"chunk-1","doc_id":"document-1","doc_version":3,"record_kind":"text","snippet":"policy text","anchor_ref":"{'page': 4}","score":0.91}],"mode_used":"hybrid","reranked":true}`)
 	}))
 	defer upstream.Close()
-	k, err := newKnowledgeWithOfficialAdapter(KnowledgeConfig{BaseURL: upstream.URL, APIKey: "private-key", TeamID: "team", KBID: "kb", WorkspaceID: "workspace", Client: upstream.Client(), DocumentManagement: true, TopK: 9})
+	k, err := newKnowledgeWithOfficialAdapter(KnowledgeConfig{BaseURL: upstream.URL, APIKey: "private-key", TeamID: "team", KBID: "kb", WorkspaceID: "tenant", Client: upstream.Client(), DocumentManagement: true, TopK: 9})
 	if err != nil {
 		t.Fatal(err)
 	}

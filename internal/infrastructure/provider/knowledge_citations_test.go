@@ -29,7 +29,7 @@ func TestKnowledgeFetchChunkCitationsUseVerifiedDocumentMetadata(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	k := &Knowledge{config: KnowledgeConfig{KBID: "kb", WorkspaceID: "workspace", ResponseMapping: mapping}}
+	k := &Knowledge{config: KnowledgeConfig{KBID: "kb", WorkspaceID: "tenant", ResponseMapping: mapping}}
 	// Field layout observed on the real API push document, with synthetic IDs
 	// and a non-public storage URL. The two excerpts must remain separate.
 	raw := `{"err_code":0,"data":{"doc_id":"doc-1","title":"验收指南.md","status":"INDEXED","doc_version":1,"source":{"source_url":"s3://private-storage/content.md"},"chunks":[{"record_id":"part-1","content":"收到发票后30日付款。"},{"record_id":"part-2","content":"费用合计200.00元。"}]}}`
@@ -69,8 +69,8 @@ func TestKnowledgeFetchChunkCitationsUseVerifiedDocumentMetadata(t *testing.T) {
 	}
 }
 func TestKnowledgeCitationsBindActualResponseWithoutGuessingFields(t *testing.T) {
-	k := &Knowledge{config: KnowledgeConfig{KBID: "kb", BaseURL: "https://example.test", TeamID: "team", WorkspaceID: "workspace", ResponseMapping: citationFixtureMapping()}}
-	a := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "user"}
+	k := &Knowledge{config: KnowledgeConfig{KBID: "kb", BaseURL: "https://example.test", TeamID: "team", WorkspaceID: "tenant", ResponseMapping: citationFixtureMapping()}}
+	a := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "user"}
 	response := func(raw string, owner agentsdk.Authority) (agentsdk.Result, error) {
 		envelope, _ := json.Marshal(httpapi.Output{Provider: httpapi.ProviderKey, KBID: "kb", Result: json.RawMessage(raw)})
 		return k.knowledgeEvidence(envelope, nil, "search", "query", "", owner)
@@ -130,12 +130,12 @@ func TestKnowledgeCitationMappingsAndReceiptsAreRevalidated(t *testing.T) {
 	}))
 	defer upstream.Close()
 	mapping := citationFixtureMapping()
-	k, err := newKnowledgeWithOfficialAdapter(KnowledgeConfig{BaseURL: upstream.URL, APIKey: "fixture", TeamID: "team", KBID: "kb", WorkspaceID: "workspace", ResponseMapping: mapping})
+	k, err := newKnowledgeWithOfficialAdapter(KnowledgeConfig{BaseURL: upstream.URL, APIKey: "fixture", TeamID: "team", KBID: "kb", WorkspaceID: "tenant", ResponseMapping: mapping})
 	if err != nil {
 		t.Fatal(err)
 	}
 	mapping.Search.Title = "/forged" // caller mutation cannot change source configuration
-	a := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "user"}
+	a := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "user"}
 	saved, err := k.SearchKnowledge(t.Context(), "query", a)
 	if err != nil || saved.Citations[0].Title != "Original" {
 		t.Fatal("mutable source mapping", err)

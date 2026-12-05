@@ -175,7 +175,7 @@ func TestKnowledgePageAccessProjectionFailsClosedUntilExactACLReady(t *testing.T
 
 func TestKnowledgePageACLReprojectionUsesDistinctShadowRemoteID(t *testing.T) {
 	store, db := openSubjectKnowledgeStore(t)
-	manager := agentsdk.Authority{Known: true, RuntimeID: "page-runtime", WorkspaceID: "page-workspace", UserID: "alice", RoleKey: "editor"}
+	manager := agentsdk.Authority{Known: true, RuntimeID: "page-runtime", TenantID: "page-tenant", UserID: "alice", RoleKey: "editor"}
 	library, err := store.CreateKnowledgeLibrary(t.Context(), agentsdk.KnowledgeLibraryCreate{ClientID: "acl-shadow-library", Kind: "shared", Name: "ACL shadow"}, manager)
 	if err != nil {
 		t.Fatal(err)
@@ -186,7 +186,7 @@ func TestKnowledgePageACLReprojectionUsesDistinctShadowRemoteID(t *testing.T) {
 	}
 	page = savePageFixture(t, store, manager, library, page, "acl-shadow-body", "权限页面", "权限正文")
 	page = publishPageFixture(t, store, manager, library, page, "acl-shadow-publish")
-	if err = store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{RuntimeID: manager.RuntimeID, WorkspaceID: manager.WorkspaceID, LibraryID: library.ID}, conversationHash([]string{"acl-shadow-source", library.ID})); err != nil {
+	if err = store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{RuntimeID: manager.RuntimeID, TenantID: manager.TenantID, LibraryID: library.ID}, conversationHash([]string{"acl-shadow-source", library.ID})); err != nil {
 		t.Fatal(err)
 	}
 	work, found, err := store.ClaimKnowledgePageProjection(t.Context(), manager.RuntimeID, "acl-shadow-worker", time.Now().UTC().Add(time.Second), time.Minute)

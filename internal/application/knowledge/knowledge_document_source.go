@@ -310,9 +310,9 @@ func (k *LibraryKnowledgeSource) DocumentReceipt(b LibraryKnowledgeBinding, sour
 				excerpt = excerpt[:len(excerpt)-1]
 			}
 		}
-		out.Citations = append(out.Citations, agentsdk.Citation{ID: "kc_" + conversationDigest([]any{source, a.RuntimeID, a.WorkspaceID, a.UserID, b.LibraryID, op, q, id, data, i})[:32], Provider: ManagedKnowledgeProvider, LibraryID: b.LibraryID, Operation: op, DocumentID: p.DocumentID, PageID: p.PageID, PageVersion: p.PageVersion, ChunkID: p.ChunkID, DocumentVersion: p.DocumentVersion, ContentSHA256: p.ContentSHA256, SourceRevision: p.SourceRevision, Score: p.Score, Title: p.Title, URL: p.URL, Excerpt: excerpt, ExcerptTruncated: len(excerpt) < len(p.Content), Location: p.Location})
+		out.Citations = append(out.Citations, agentsdk.Citation{ID: "kc_" + conversationDigest([]any{source, a.RuntimeID, a.TenantID, a.UserID, b.LibraryID, op, q, id, data, i})[:32], Provider: ManagedKnowledgeProvider, LibraryID: b.LibraryID, Operation: op, DocumentID: p.DocumentID, PageID: p.PageID, PageVersion: p.PageVersion, ChunkID: p.ChunkID, DocumentVersion: p.DocumentVersion, ContentSHA256: p.ContentSHA256, SourceRevision: p.SourceRevision, Score: p.Score, Title: p.Title, URL: p.URL, Excerpt: excerpt, ExcerptTruncated: len(excerpt) < len(p.Content), Location: p.Location})
 	}
-	out.ScopeSHA256 = conversationDigest([]any{source, a.RuntimeID, a.WorkspaceID, a.UserID, out})
+	out.ScopeSHA256 = conversationDigest([]any{source, a.RuntimeID, a.TenantID, a.UserID, out})
 	return out, nil
 }
 func (k *LibraryKnowledgeSource) CheckDocumentSnapshots(ctx context.Context, b LibraryKnowledgeBinding, source string, data DocumentEvidence, a agentsdk.Authority) error {

@@ -25,7 +25,7 @@ func TestKnowledgeWebhookDurableIdempotentReplayAndFencedDelivery(t *testing.T) 
 	}
 	event := knowledgesdk.KnowledgeWebhookEvent{
 		ID: eventID, Type: knowledgesdk.KnowledgeWebhookPagePublished,
-		Action: knowledgesdk.ActionPagesGet, WorkspaceID: authority.WorkspaceID, LibraryID: library.ID, PageID: page.Page.ID,
+		Action: knowledgesdk.ActionPagesGet, TenantID: authority.TenantID, LibraryID: library.ID, PageID: page.Page.ID,
 		ResourceID: page.Page.ID, Version: 1, OccurredAt: time.Now().UTC(), Authority: authority,
 	}
 	if err = store.AppendKnowledgeWebhookEvent(t.Context(), event); err != nil {

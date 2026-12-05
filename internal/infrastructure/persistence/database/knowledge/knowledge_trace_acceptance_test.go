@@ -56,7 +56,7 @@ func TestKnowledgeTraceHTTPAcceptance(t *testing.T) {
 	handler := telemetry.HTTPRoute("POST /knowledge/v1/documents", http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 		body := []byte("knowledge trace acceptance content")
 		sourceID := conversationHash([]string{"source", library.ID})
-		scope := knowledgesdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, WorkspaceID: authority.WorkspaceID, LibraryID: library.ID}
+		scope := knowledgesdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, TenantID: authority.TenantID, LibraryID: library.ID}
 		if activateErr := subject.ActivateKnowledgeDocumentSource(request.Context(), scope, sourceID); activateErr != nil {
 			http.Error(writer, activateErr.Error(), http.StatusInternalServerError)
 			return

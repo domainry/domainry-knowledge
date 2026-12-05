@@ -33,7 +33,7 @@ func TestKnowledgeDocumentS3AgainstConfiguredEndpoint(t *testing.T) {
 	}
 	identity := sha256.Sum256([]byte(t.Name() + time.Now().UTC().String()))
 	scope := agentsdk.KnowledgeDocumentStorageScope{
-		RuntimeID: "integration-runtime", WorkspaceID: "integration-workspace",
+		RuntimeID: "integration-runtime", TenantID: "integration-tenant",
 		LibraryID: "klib_" + strings.Repeat("a", 32),
 	}
 	documentID := "kdoc_" + hex.EncodeToString(identity[:16])

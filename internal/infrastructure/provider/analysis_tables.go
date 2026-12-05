@@ -19,7 +19,7 @@ const analysisTablePageSize = 100
 func (k *Knowledge) reportAuthority(subject reportmodel.ReportSubject) agentsdk.Authority {
 	return agentsdk.Authority{
 		Known: subject.Principal.Known, RuntimeID: k.config.RuntimeID,
-		WorkspaceID: subject.Principal.WorkspaceID, UserID: subject.Principal.UserID,
+		TenantID: subject.Principal.TenantID, UserID: subject.Principal.UserID,
 		RoleKey: subject.Principal.RoleKey,
 	}
 }

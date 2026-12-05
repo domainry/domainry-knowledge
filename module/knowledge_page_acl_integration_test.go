@@ -133,7 +133,7 @@ func TestKnowledgePageProjectionAppliesUserAndOrganizationACLThroughManagedProvi
 		t.Fatal(err)
 	}
 	repository := NewStore(backend)
-	manager := knowledgesdk.Authority{Known: true, RuntimeID: "runtime-integration", WorkspaceID: "workspace-integration", UserID: "alice", RoleKey: "manager"}
+	manager := knowledgesdk.Authority{Known: true, RuntimeID: "runtime-integration", TenantID: "tenant-integration", UserID: "alice", RoleKey: "manager"}
 	library, err := repository.CreateKnowledgeLibrary(t.Context(), knowledgesdk.KnowledgeLibraryCreate{ClientID: "library-integration", Kind: "shared", Name: "权限集成库"}, manager)
 	if err != nil {
 		t.Fatal(err)
@@ -151,13 +151,13 @@ func TestKnowledgePageProjectionAppliesUserAndOrganizationACLThroughManagedProvi
 	server := httptest.NewServer(http.HandlerFunc(remote.handler))
 	defer server.Close()
 	source, err := NewKnowledge(KnowledgeConfig{
-		BaseURL: server.URL, APIKey: "scoped-index-key", TeamID: manager.WorkspaceID, KBID: "kb-integration", WorkspaceID: manager.WorkspaceID,
+		BaseURL: server.URL, APIKey: "scoped-index-key", TeamID: manager.TenantID, KBID: "kb-integration", WorkspaceID: manager.TenantID,
 		DocumentManagement: true, DocumentPermissionIDs: []string{"space:" + library.ID}, ReadPermissionIDs: []string{"space:" + library.ID}, TopK: 10,
 	}, httpapi.New)
 	if err != nil {
 		t.Fatal(err)
 	}
-	catalog, err := NewSingleDatasourceCatalog(manager.RuntimeID, manager.WorkspaceID, "enterprise-vector-index", "Enterprise Vector Index", "integration", source)
+	catalog, err := NewSingleDatasourceCatalog(manager.RuntimeID, manager.TenantID, "enterprise-vector-index", "Enterprise Vector Index", "integration", source)
 	if err != nil {
 		t.Fatal(err)
 	}

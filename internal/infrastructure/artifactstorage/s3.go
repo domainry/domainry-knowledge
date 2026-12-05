@@ -128,12 +128,12 @@ func (config S3Config) validate() error {
 	return nil
 }
 
-func (store *S3) PutImmutable(ctx context.Context, workspaceID, identity string, content []byte) (sharedartifact.ContentInfo, error) {
+func (store *S3) PutImmutable(ctx context.Context, tenantID, identity string, content []byte) (sharedartifact.ContentInfo, error) {
 	digest := sha256.Sum256(content)
-	return store.PutImmutableStream(ctx, workspaceID, identity, hex.EncodeToString(digest[:]), int64(len(content)), bytes.NewReader(content))
+	return store.PutImmutableStream(ctx, tenantID, identity, hex.EncodeToString(digest[:]), int64(len(content)), bytes.NewReader(content))
 }
 
-func (store *S3) PutImmutableStream(ctx context.Context, workspaceID, identity, expectedSHA256 string, expectedBytes int64, content io.Reader) (sharedartifact.ContentInfo, error) {
+func (store *S3) PutImmutableStream(ctx context.Context, tenantID, identity, expectedSHA256 string, expectedBytes int64, content io.Reader) (sharedartifact.ContentInfo, error) {
 	if err := ctx.Err(); err != nil {
 		return sharedartifact.ContentInfo{}, err
 	}
@@ -141,13 +141,13 @@ func (store *S3) PutImmutableStream(ctx context.Context, workspaceID, identity, 
 	if strings.TrimSpace(identity) == "" || !sharedDigest.MatchString(expectedSHA256) || expectedBytes < 1 || expectedBytes > maxSharedBytes || content == nil {
 		return sharedartifact.ContentInfo{}, errors.New("shared artifact identity or size is invalid")
 	}
-	workspaceHash, err := workspaceName(workspaceID)
+	tenantHash, err := tenantName(tenantID)
 	if err != nil {
 		return sharedartifact.ContentInfo{}, err
 	}
 	identityHash := sha256.Sum256([]byte(strings.TrimSpace(identity)))
 	reference := "artifact_" + hex.EncodeToString(identityHash[:16]) + "_" + expectedSHA256
-	if info, statErr := store.Stat(ctx, workspaceID, reference); statErr == nil {
+	if info, statErr := store.Stat(ctx, tenantID, reference); statErr == nil {
 		if info.SHA256 != expectedSHA256 || info.Size != expectedBytes {
 			return sharedartifact.ContentInfo{}, sharedartifact.ErrIdentityConflict
 		}
@@ -155,7 +155,7 @@ func (store *S3) PutImmutableStream(ctx context.Context, workspaceID, identity, 
 	} else if !errors.Is(statErr, sharedartifact.ErrContentNotFound) {
 		return sharedartifact.ContentInfo{}, statErr
 	}
-	key := store.objectKey(workspaceHash, reference)
+	key := store.objectKey(tenantHash, reference)
 	file, err := spoolKnowledgeS3Content(content, expectedBytes, expectedSHA256)
 	if err != nil {
 		return sharedartifact.ContentInfo{}, err
@@ -165,7 +165,7 @@ func (store *S3) PutImmutableStream(ctx context.Context, workspaceID, identity, 
 		Bucket: aws.String(store.bucket), Key: aws.String(key), Body: file,
 		ContentLength: aws.Int64(expectedBytes), ContentType: aws.String("application/octet-stream"),
 		ServerSideEncryption: store.serverSideEncryption,
-		Metadata:             map[string]string{"content-sha256": expectedSHA256, "identity-sha256": hex.EncodeToString(identityHash[:]), "workspace-sha256": workspaceHash},
+		Metadata:             map[string]string{"content-sha256": expectedSHA256, "identity-sha256": hex.EncodeToString(identityHash[:]), "tenant-sha256": tenantHash},
 	})
 	if err != nil {
 		return sharedartifact.ContentInfo{}, fmt.Errorf("put Knowledge S3 object: %w", err)
@@ -208,12 +208,12 @@ func cleanupKnowledgeS3TempFile(file *os.File) {
 	_ = os.Remove(file.Name())
 }
 
-func (store *S3) Open(ctx context.Context, workspaceID, reference string) (io.ReadCloser, error) {
-	workspaceHash, err := store.validReference(workspaceID, reference)
+func (store *S3) Open(ctx context.Context, tenantID, reference string) (io.ReadCloser, error) {
+	tenantHash, err := store.validReference(tenantID, reference)
 	if err != nil {
 		return nil, err
 	}
-	result, err := store.client.GetObject(ctx, &s3.GetObjectInput{Bucket: aws.String(store.bucket), Key: aws.String(store.objectKey(workspaceHash, reference))})
+	result, err := store.client.GetObject(ctx, &s3.GetObjectInput{Bucket: aws.String(store.bucket), Key: aws.String(store.objectKey(tenantHash, reference))})
 	if missingS3(err) {
 		return nil, sharedartifact.ErrContentNotFound
 	}
@@ -223,12 +223,12 @@ func (store *S3) Open(ctx context.Context, workspaceID, reference string) (io.Re
 	return result.Body, nil
 }
 
-func (store *S3) Stat(ctx context.Context, workspaceID, reference string) (sharedartifact.ContentInfo, error) {
-	workspaceHash, err := store.validReference(workspaceID, reference)
+func (store *S3) Stat(ctx context.Context, tenantID, reference string) (sharedartifact.ContentInfo, error) {
+	tenantHash, err := store.validReference(tenantID, reference)
 	if err != nil {
 		return sharedartifact.ContentInfo{}, err
 	}
-	result, err := store.client.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(store.bucket), Key: aws.String(store.objectKey(workspaceHash, reference))})
+	result, err := store.client.HeadObject(ctx, &s3.HeadObjectInput{Bucket: aws.String(store.bucket), Key: aws.String(store.objectKey(tenantHash, reference))})
 	if missingS3(err) {
 		return sharedartifact.ContentInfo{}, sharedartifact.ErrContentNotFound
 	}
@@ -242,12 +242,12 @@ func (store *S3) Stat(ctx context.Context, workspaceID, reference string) (share
 	return sharedartifact.ContentInfo{Reference: reference, SHA256: contentHash, Size: aws.ToInt64(result.ContentLength)}, nil
 }
 
-func (store *S3) Delete(ctx context.Context, workspaceID, reference string) error {
-	workspaceHash, err := store.validReference(workspaceID, reference)
+func (store *S3) Delete(ctx context.Context, tenantID, reference string) error {
+	tenantHash, err := store.validReference(tenantID, reference)
 	if err != nil {
 		return err
 	}
-	_, err = store.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: aws.String(store.bucket), Key: aws.String(store.objectKey(workspaceHash, reference))})
+	_, err = store.client.DeleteObject(ctx, &s3.DeleteObjectInput{Bucket: aws.String(store.bucket), Key: aws.String(store.objectKey(tenantHash, reference))})
 	if missingS3(err) {
 		return nil
 	}
@@ -259,15 +259,15 @@ func (store *S3) Delete(ctx context.Context, workspaceID, reference string) erro
 
 func (*S3) Close() error { return nil }
 
-func (store *S3) validReference(workspaceID, reference string) (string, error) {
+func (store *S3) validReference(tenantID, reference string) (string, error) {
 	if !sharedReference.MatchString(strings.TrimSpace(reference)) {
 		return "", errors.New("shared artifact reference is invalid")
 	}
-	return workspaceName(workspaceID)
+	return tenantName(tenantID)
 }
 
-func (store *S3) objectKey(workspaceHash, reference string) string {
-	return store.prefix + "/" + workspaceHash + "/" + reference + ".blob"
+func (store *S3) objectKey(tenantHash, reference string) string {
+	return store.prefix + "/" + tenantHash + "/" + reference + ".blob"
 }
 
 func missingS3(err error) bool {

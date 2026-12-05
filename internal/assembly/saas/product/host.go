@@ -44,20 +44,20 @@ import (
 const knowledgeAdministratorRoleKey = "knowledge_administrator"
 
 type Options struct {
-	RuntimeID, WorkspaceID, ApplicationKey string
-	DatabasePath, StoragePath              string
-	Origin                                 string
-	Files                                  fs.FS
-	Identity                               identitymodule.Options
-	Knowledge                              knowledgecontract.Options
-	ProviderConfig                         knowledgeprovider.Config
-	ProviderFactory                        knowledgeprovider.Factory
-	AdminLogin, AdminName, AdminPassword   string
+	RuntimeID, TenantID, ApplicationKey  string
+	DatabasePath, StoragePath            string
+	Origin                               string
+	Files                                fs.FS
+	Identity                             identitymodule.Options
+	Knowledge                            knowledgecontract.Options
+	ProviderConfig                       knowledgeprovider.Config
+	ProviderFactory                      knowledgeprovider.Factory
+	AdminLogin, AdminName, AdminPassword string
 }
 
 type Host struct {
 	runtimeID           string
-	workspaceID         string
+	tenantID            string
 	application         identitysdk.ApplicationRef
 	database            *sql.DB
 	dialect             ormdialect.Renderer
@@ -74,7 +74,7 @@ type Host struct {
 }
 
 func Open(ctx context.Context, options Options) (_ *Host, resultErr error) {
-	if strings.TrimSpace(options.RuntimeID) == "" || strings.TrimSpace(options.WorkspaceID) == "" || strings.TrimSpace(options.ApplicationKey) == "" || strings.TrimSpace(options.DatabasePath) == "" || strings.TrimSpace(options.StoragePath) == "" {
+	if strings.TrimSpace(options.RuntimeID) == "" || strings.TrimSpace(options.TenantID) == "" || strings.TrimSpace(options.ApplicationKey) == "" || strings.TrimSpace(options.DatabasePath) == "" || strings.TrimSpace(options.StoragePath) == "" {
 		return nil, fmt.Errorf("Knowledge product configuration is incomplete")
 	}
 	if len(options.Knowledge.EmbedProviders) == 0 {
@@ -108,8 +108,8 @@ func Open(ctx context.Context, options Options) (_ *Host, resultErr error) {
 	}
 	database.SetMaxOpenConns(8)
 	host := &Host{
-		runtimeID: options.RuntimeID, workspaceID: options.WorkspaceID, database: database,
-		application:         identitysdk.ApplicationRef{WorkspaceID: identitysdk.WorkspaceID(options.WorkspaceID), ApplicationKey: identitysdk.ApplicationKey(options.ApplicationKey)},
+		runtimeID: options.RuntimeID, tenantID: options.TenantID, database: database,
+		application:         identitysdk.ApplicationRef{TenantID: identitysdk.TenantID(options.TenantID), ApplicationKey: identitysdk.ApplicationKey(options.ApplicationKey)},
 		embedFrameOrigins:   embedRegistry.FrameOrigins(),
 		trustedApplications: trustedApplications,
 	}
@@ -175,7 +175,7 @@ func Open(ctx context.Context, options Options) (_ *Host, resultErr error) {
 		if source != nil {
 			knowledgeOptions.Knowledge = source
 			if source.KnowledgeDocumentManagementReady() == nil {
-				knowledgeOptions.KnowledgeDatasources = newSingleDatasourceCatalog(options.RuntimeID, options.WorkspaceID, source)
+				knowledgeOptions.KnowledgeDatasources = newSingleDatasourceCatalog(options.RuntimeID, options.TenantID, source)
 			}
 		}
 	}

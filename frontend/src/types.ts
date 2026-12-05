@@ -194,7 +194,7 @@ export type KnowledgeGovernanceEvent = {
   family: string;
   type: string;
   action: string;
-  actor: { known: boolean; runtime_id: string; workspace_id: string; user_id: string; role_key?: string };
+  actor: { known: boolean; runtime_id: string; tenant_id: string; user_id: string; role_key?: string };
   library_id?: string;
   page_id?: string;
   version?: number;

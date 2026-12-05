@@ -49,7 +49,7 @@ func TestKnowledgePagePermissionSearchBatchesWithoutTruncationAndGloballyRanks(t
 		}, "mode_used": "hybrid", "reranked": true})
 	}))
 	defer upstream.Close()
-	k, err := newKnowledgeWithOfficialAdapter(KnowledgeConfig{BaseURL: upstream.URL, APIKey: "fixture", TeamID: "team", KBID: "kb", WorkspaceID: "workspace", DocumentManagement: true, DocumentPermissionIDs: []string{"library:read"}, ReadPermissionIDs: []string{"library:read"}, TopK: 3})
+	k, err := newKnowledgeWithOfficialAdapter(KnowledgeConfig{BaseURL: upstream.URL, APIKey: "fixture", TeamID: "team", KBID: "kb", WorkspaceID: "tenant", DocumentManagement: true, DocumentPermissionIDs: []string{"library:read"}, ReadPermissionIDs: []string{"library:read"}, TopK: 3})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,7 +126,7 @@ func TestKnowledgePrivateDocumentPolicyBindsWritesReadsAndInspection(t *testing.
 	}))
 	defer upstream.Close()
 	ids := []string{"z:read", "a:read", "z:read"}
-	c := KnowledgeConfig{BaseURL: upstream.URL, APIKey: "fixture", TeamID: "team", KBID: "kb", WorkspaceID: "workspace", DocumentManagement: true, DocumentSourceProvider: "verdent_knowledge", DocumentSourceID: "verdent-main", DocumentPermissionIDs: ids}
+	c := KnowledgeConfig{BaseURL: upstream.URL, APIKey: "fixture", TeamID: "team", KBID: "kb", WorkspaceID: "tenant", DocumentManagement: true, DocumentSourceProvider: "verdent_knowledge", DocumentSourceID: "verdent-main", DocumentPermissionIDs: ids}
 	k, err := newKnowledgeWithOfficialAdapter(c)
 	if err != nil {
 		t.Fatal(err)
@@ -198,7 +198,7 @@ func TestKnowledgePrivateDocumentPolicyBindsWritesReadsAndInspection(t *testing.
 
 func TestKnowledgeSeparatesDocumentGrantsFromPrincipalReadIdentities(t *testing.T) {
 	documentPermissions := []string{"scope:conversation"}
-	readPermissions := []string{"scope:conversation", "scope:organization", "scope:user", "scope:workspace"}
+	readPermissions := []string{"scope:conversation", "scope:organization", "scope:tenant", "scope:user"}
 	var uploadChecked, readChecked bool
 	upstream := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/v1/kb/kbs/kb/documents" {
@@ -214,7 +214,7 @@ func TestKnowledgeSeparatesDocumentGrantsFromPrincipalReadIdentities(t *testing.
 		io.WriteString(w, `{"err_code":0,"data":{"doc_id":"doc-1","status":"INDEXED","hits":[]}}`)
 	}))
 	defer upstream.Close()
-	c := KnowledgeConfig{BaseURL: upstream.URL, APIKey: "fixture", TeamID: "team", KBID: "kb", WorkspaceID: "workspace", DocumentManagement: true, DocumentPermissionIDs: documentPermissions, ReadPermissionIDs: readPermissions}
+	c := KnowledgeConfig{BaseURL: upstream.URL, APIKey: "fixture", TeamID: "team", KBID: "kb", WorkspaceID: "tenant", DocumentManagement: true, DocumentPermissionIDs: documentPermissions, ReadPermissionIDs: readPermissions}
 	k, err := newKnowledgeWithOfficialAdapter(c)
 	if err != nil {
 		t.Fatal(err)
@@ -246,7 +246,7 @@ func TestKnowledgeProjectionInspectionUsesExactPagePermission(t *testing.T) {
 	}))
 	defer upstream.Close()
 	k, err := newKnowledgeWithOfficialAdapter(KnowledgeConfig{
-		BaseURL: upstream.URL, APIKey: "fixture", TeamID: "team", KBID: "kb", WorkspaceID: "workspace",
+		BaseURL: upstream.URL, APIKey: "fixture", TeamID: "team", KBID: "kb", WorkspaceID: "tenant",
 		DocumentManagement: true, DocumentPermissionIDs: []string{"space:library"}, ReadPermissionIDs: []string{"space:library"},
 	})
 	if err != nil {

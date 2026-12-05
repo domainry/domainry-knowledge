@@ -68,7 +68,7 @@ func TestLiveKnowledgeDocumentLifecycle(t *testing.T) {
 	id := "domainry-agent-acceptance-" + time.Now().UTC().Format("20060102") + "-" + suffix
 	marker := "LIBRARY-DOCUMENT-" + strings.ToUpper(suffix)
 	content := "# 资料库文档生命周期合成验收\n\n本文件仅用于自动测试，不含真实个人或业务资料。\n\n验收标识：" + marker + "。\n\n费用规则：收到发票后 30 日付款；合成金额为 123.45 元。\n"
-	a := agentsdk.Authority{Known: true, RuntimeID: "document-acceptance", WorkspaceID: config.WorkspaceID, UserID: "document-acceptance"}
+	a := agentsdk.Authority{Known: true, RuntimeID: "document-acceptance", TenantID: config.WorkspaceID, UserID: "document-acceptance"}
 	manifest := map[string]any{"origin": config.BaseURL, "team_id": config.TeamID, "kb_id": config.KBID, "doc_id": id, "marker": marker, "filename": "domainry-agent-synthetic-acceptance.md", "content": content, "preflight_missing": false, "upload_attempted": false, "cleanup_verified": false}
 	if recoverDelete {
 		manifest["visibility"], manifest["permission_id"], manifest["permission_ids"], manifest["upload_request_id"] = "private", config.DocumentPermissionIDs[0], config.DocumentPermissionIDs, requestID

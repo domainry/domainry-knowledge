@@ -18,7 +18,7 @@ const knowledgeDocumentMaximumAutomaticPutRecoveries = 1
 var knowledgeErrorCodePattern = regexp.MustCompile(`^[a-z][a-z0-9_]{0,127}$`)
 
 func documentLeaseAuthority(l persistence.KnowledgeDocumentLease) agentsdk.Authority {
-	return agentsdk.Authority{Known: true, RuntimeID: l.RuntimeID, WorkspaceID: l.WorkspaceID, UserID: "_worker"}
+	return agentsdk.Authority{Known: true, RuntimeID: l.RuntimeID, TenantID: l.TenantID, UserID: "_worker"}
 }
 
 func releasedKnowledgeDocumentLease(l persistence.KnowledgeDocumentLease) persistence.KnowledgeDocumentLease {
@@ -29,8 +29,8 @@ func releasedKnowledgeDocumentLease(l persistence.KnowledgeDocumentLease) persis
 }
 
 func (s *Store) queueDocumentWork(ctx context.Context, tx *sql.Tx, r persistence.KnowledgeDocumentRecord) (returnErr error) {
-	l := persistence.KnowledgeDocumentLease{RuntimeID: r.Actor.RuntimeID, WorkspaceID: r.Actor.WorkspaceID, LibraryID: r.Document.LibraryID, DocumentID: r.Document.ID}
-	executionID := monitoringmodel.ExecutionID("document", r.Actor.RuntimeID, r.Actor.WorkspaceID, r.Document.ID)
+	l := persistence.KnowledgeDocumentLease{RuntimeID: r.Actor.RuntimeID, TenantID: r.Actor.TenantID, LibraryID: r.Document.LibraryID, DocumentID: r.Document.ID}
+	executionID := monitoringmodel.ExecutionID("document", r.Actor.RuntimeID, r.Actor.TenantID, r.Document.ID)
 	producer, span := monitoringmodel.StartProducerSpan(ctx, monitoringmodel.KnowledgeDocumentEnqueueOperation, "document", executionID)
 	defer func() { monitoringmodel.FinishSpan(span, "enqueued", "", returnErr) }()
 	traceContext, err := monitoringmodel.CaptureTraceContext(producer, executionID)
@@ -48,7 +48,7 @@ func (s *Store) queueDocumentWork(ctx context.Context, tx *sql.Tx, r persistence
 		return e
 	}
 	q, args, e = query.NewUpdateBuilder(s.store.Renderer(), knowledgeDocumentTable).
-		Set("workspace_id", r.Actor.WorkspaceID).Set("trace_execution_id", executionID).
+		Set("tenant_id", r.Actor.TenantID).Set("trace_execution_id", executionID).
 		Where(documentScope(r.Actor, r.Document.ID)).Build()
 	return conversationCAS(ctx, tx, q, args, e)
 }
@@ -112,7 +112,7 @@ func (s *Store) documentWork(ctx context.Context, db conversationDB, l persisten
 	if e != nil {
 		return out, e
 	}
-	if out.Actor.RuntimeID != l.RuntimeID || out.Actor.WorkspaceID != l.WorkspaceID || out.Document.LibraryID != l.LibraryID {
+	if out.Actor.RuntimeID != l.RuntimeID || out.Actor.TenantID != l.TenantID || out.Document.LibraryID != l.LibraryID {
 		return out, conversationError("unavailable", "document_lease_invalid")
 	}
 	return out, nil

@@ -60,7 +60,7 @@ func conversationError(class agentsdk.ErrorClass, code string) error {
 }
 
 func conversationAuthority(a agentsdk.Authority) error {
-	if !a.Known || strings.TrimSpace(a.RuntimeID) == "" || strings.TrimSpace(a.WorkspaceID) == "" || strings.TrimSpace(a.UserID) == "" || len(a.RuntimeID) > 255 || len(a.WorkspaceID) > 255 || len(a.UserID) > 255 || len(a.OrgScopeIDs) > 128 || len(a.OrgID) > 255 || len(a.AccountType) > 64 {
+	if !a.Known || strings.TrimSpace(a.RuntimeID) == "" || strings.TrimSpace(a.TenantID) == "" || strings.TrimSpace(a.UserID) == "" || len(a.RuntimeID) > 255 || len(a.TenantID) > 255 || len(a.UserID) > 255 || len(a.OrgScopeIDs) > 128 || len(a.OrgID) > 255 || len(a.AccountType) > 64 {
 		return conversationError("forbidden", "principal_required")
 	}
 	for _, id := range append(append([]string(nil), a.OrgScopeIDs...), a.OrgID) {
@@ -75,7 +75,7 @@ func conversationAuthority(a agentsdk.Authority) error {
 }
 
 func conversationOwner(a agentsdk.Authority) string {
-	return conversationHash([]string{a.RuntimeID, a.WorkspaceID, a.UserID})
+	return conversationHash([]string{a.RuntimeID, a.TenantID, a.UserID})
 }
 
 func conversationScope(a agentsdk.Authority, id string) query.Predicate {

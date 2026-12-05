@@ -77,7 +77,7 @@ func (repo *batchedDocumentRepository) KnowledgeDocumentWorkRecord(_ context.Con
 	repo.processed[lease.DocumentID]++
 	repo.mu.Unlock()
 	return persistence.KnowledgeDocumentRecord{
-		Actor:    agentsdk.Authority{Known: true, RuntimeID: lease.RuntimeID, WorkspaceID: lease.WorkspaceID, UserID: "user-a"},
+		Actor:    agentsdk.Authority{Known: true, RuntimeID: lease.RuntimeID, TenantID: lease.TenantID, UserID: "user-a"},
 		Document: agentsdk.KnowledgeDocument{ID: lease.DocumentID, LibraryID: lease.LibraryID, State: "deleting"},
 	}, nil
 }
@@ -128,9 +128,9 @@ func (repo *batchedProjectionRepository) ClaimKnowledgePageProjection(_ context.
 	repo.remaining--
 	repo.claimed++
 	index := repo.claimed
-	actor := agentsdk.Authority{Known: true, RuntimeID: runtimeID, WorkspaceID: "workspace-a", UserID: "user-a"}
+	actor := agentsdk.Authority{Known: true, RuntimeID: runtimeID, TenantID: "tenant-a", UserID: "user-a"}
 	return knowledgesdk.KnowledgePageProjectionWork{Lease: knowledgesdk.KnowledgePageProjectionLease{
-		RuntimeID: runtimeID, WorkspaceID: actor.WorkspaceID, LibraryID: "library-a",
+		RuntimeID: runtimeID, TenantID: actor.TenantID, LibraryID: "library-a",
 		PageID: "page-" + time.Unix(int64(index), 0).UTC().Format("150405"), Owner: owner,
 		Token: int64(index), ExpiresAt: time.Now().UTC().Add(leaseDuration), Actor: actor,
 	}}, true, nil
@@ -209,8 +209,8 @@ func (repo *deletionDocumentRepository) ApplyKnowledgeDocumentProgress(_ context
 }
 
 func TestKnowledgeDocumentDeletionPreservesReversiblePageProjectionContent(t *testing.T) {
-	actor := agentsdk.Authority{Known: true, RuntimeID: "runtime-a", WorkspaceID: "workspace-a", UserID: "user-a"}
-	lease := persistence.KnowledgeDocumentLease{RuntimeID: actor.RuntimeID, WorkspaceID: actor.WorkspaceID, LibraryID: "klib_page", DocumentID: "kdoc_page", Owner: "worker", Token: 1, ExpiresAt: time.Now().UTC().Add(time.Minute)}
+	actor := agentsdk.Authority{Known: true, RuntimeID: "runtime-a", TenantID: "tenant-a", UserID: "user-a"}
+	lease := persistence.KnowledgeDocumentLease{RuntimeID: actor.RuntimeID, TenantID: actor.TenantID, LibraryID: "klib_page", DocumentID: "kdoc_page", Owner: "worker", Token: 1, ExpiresAt: time.Now().UTC().Add(time.Minute)}
 	for _, test := range []struct {
 		name                 string
 		pageProjection       *persistence.KnowledgePageProjectionOrigin
@@ -244,8 +244,8 @@ func TestKnowledgeDocumentDeletionPreservesReversiblePageProjectionContent(t *te
 }
 
 func TestDeletingUnconfirmedPutUsesExplicitIdempotentDeleteRecovery(t *testing.T) {
-	actor := agentsdk.Authority{Known: true, RuntimeID: "runtime-a", WorkspaceID: "workspace-a", UserID: "user-a"}
-	lease := persistence.KnowledgeDocumentLease{RuntimeID: actor.RuntimeID, WorkspaceID: actor.WorkspaceID, LibraryID: "library-a", DocumentID: "document-a", Owner: "worker", Token: 1, ExpiresAt: time.Now().UTC().Add(time.Minute)}
+	actor := agentsdk.Authority{Known: true, RuntimeID: "runtime-a", TenantID: "tenant-a", UserID: "user-a"}
+	lease := persistence.KnowledgeDocumentLease{RuntimeID: actor.RuntimeID, TenantID: actor.TenantID, LibraryID: "library-a", DocumentID: "document-a", Owner: "worker", Token: 1, ExpiresAt: time.Now().UTC().Add(time.Minute)}
 	source := &unconfirmedDeletionSource{}
 	repo := &unconfirmedDeletionRepository{deletionDocumentRepository: deletionDocumentRepository{record: persistence.KnowledgeDocumentRecord{
 		Document:              agentsdk.KnowledgeDocument{ID: lease.DocumentID, LibraryID: lease.LibraryID, State: "deleting", SecurityStatus: "clean"},
@@ -258,7 +258,7 @@ func TestDeletingUnconfirmedPutUsesExplicitIdempotentDeleteRecovery(t *testing.T
 	}}}
 	service := NewService(repo, actor.RuntimeID, Options{
 		DocumentStorage:  &deletionDocumentStorage{},
-		LibraryKnowledge: []LibraryKnowledgeBinding{{WorkspaceID: actor.WorkspaceID, LibraryID: lease.LibraryID, Source: source, ManageDocuments: true}},
+		LibraryKnowledge: []LibraryKnowledgeBinding{{TenantID: actor.TenantID, LibraryID: lease.LibraryID, Source: source, ManageDocuments: true}},
 	}, nil)
 	if err := service.ProcessKnowledgeDocument(t.Context(), repo, lease); err != nil {
 		t.Fatal(err)
@@ -269,8 +269,8 @@ func TestDeletingUnconfirmedPutUsesExplicitIdempotentDeleteRecovery(t *testing.T
 }
 
 func TestDeletingUnconfirmedPutWithAcknowledgedRecoveryFinalizesWithoutSourceBinding(t *testing.T) {
-	actor := agentsdk.Authority{Known: true, RuntimeID: "runtime-a", WorkspaceID: "workspace-a", UserID: "user-a"}
-	lease := persistence.KnowledgeDocumentLease{RuntimeID: actor.RuntimeID, WorkspaceID: actor.WorkspaceID, LibraryID: "library-a", DocumentID: "document-a", Owner: "worker", Token: 1, ExpiresAt: time.Now().UTC().Add(time.Minute)}
+	actor := agentsdk.Authority{Known: true, RuntimeID: "runtime-a", TenantID: "tenant-a", UserID: "user-a"}
+	lease := persistence.KnowledgeDocumentLease{RuntimeID: actor.RuntimeID, TenantID: actor.TenantID, LibraryID: "library-a", DocumentID: "document-a", Owner: "worker", Token: 1, ExpiresAt: time.Now().UTC().Add(time.Minute)}
 	storage := &deletionDocumentStorage{}
 	repo := &deletionDocumentRepository{record: persistence.KnowledgeDocumentRecord{
 		Document:              agentsdk.KnowledgeDocument{ID: lease.DocumentID, LibraryID: lease.LibraryID, State: "deleting", SecurityStatus: "clean"},
@@ -384,7 +384,7 @@ func TestKnowledgeDocumentWorkerProcessesEveryClaimedDocumentOnce(t *testing.T) 
 	repository := &batchedDocumentRepository{processed: map[string]int{}}
 	for index := range knowledgeDocumentWorkerBatchSize {
 		repository.remaining = append(repository.remaining, persistence.KnowledgeDocumentLease{
-			RuntimeID: "runtime-a", WorkspaceID: "workspace-a", LibraryID: "library-a",
+			RuntimeID: "runtime-a", TenantID: "tenant-a", LibraryID: "library-a",
 			DocumentID: "document-" + time.Unix(int64(index), 0).UTC().Format("150405"), Token: int64(index + 1),
 		})
 	}
@@ -412,8 +412,8 @@ func TestKnowledgeDocumentWorkerProcessesEveryClaimedDocumentOnce(t *testing.T) 
 func TestKnowledgeDocumentWorkerDeduplicatesDurableEntityWithinBatch(t *testing.T) {
 	runs := 0
 	tasks := []knowledgeDocumentWorkerTask{
-		{key: "document:runtime:workspace:library:document", run: func() error { runs += 100; return nil }},
-		{key: "document:runtime:workspace:library:document", run: func() error { runs++; return nil }},
+		{key: "document:runtime:tenant:library:document", run: func() error { runs += 100; return nil }},
+		{key: "document:runtime:tenant:library:document", run: func() error { runs++; return nil }},
 	}
 	if err := runKnowledgeDocumentWorkerTasks(tasks); err != nil {
 		t.Fatal(err)
@@ -459,7 +459,7 @@ func TestKnowledgeDocumentWorkerSerializesConcurrentTicks(t *testing.T) {
 }
 
 func TestOversizedOriginalIsStoredWithoutCallingProvider(t *testing.T) {
-	actor := agentsdk.Authority{Known: true, RuntimeID: "runtime-a", WorkspaceID: "workspace-a", UserID: "user-a"}
+	actor := agentsdk.Authority{Known: true, RuntimeID: "runtime-a", TenantID: "tenant-a", UserID: "user-a"}
 	source := &limitedUploadProvider{}
 	for _, projection := range []bool{false, true} {
 		t.Run(map[bool]string{false: "uploaded original", true: "published page projection"}[projection], func(t *testing.T) {
@@ -473,9 +473,9 @@ func TestOversizedOriginalIsStoredWithoutCallingProvider(t *testing.T) {
 			repo := &deletionDocumentRepository{record: record}
 			service := NewService(repo, actor.RuntimeID, Options{
 				DocumentStorage:  &uploadExpiryDocumentStorage{},
-				LibraryKnowledge: []LibraryKnowledgeBinding{{WorkspaceID: actor.WorkspaceID, LibraryID: "library-a", Source: source, ManageDocuments: true}},
+				LibraryKnowledge: []LibraryKnowledgeBinding{{TenantID: actor.TenantID, LibraryID: "library-a", Source: source, ManageDocuments: true}},
 			}, nil)
-			lease := persistence.KnowledgeDocumentLease{RuntimeID: actor.RuntimeID, WorkspaceID: actor.WorkspaceID, LibraryID: "library-a", DocumentID: "document-a", Owner: "worker", Token: 1, ExpiresAt: time.Now().Add(time.Minute)}
+			lease := persistence.KnowledgeDocumentLease{RuntimeID: actor.RuntimeID, TenantID: actor.TenantID, LibraryID: "library-a", DocumentID: "document-a", Owner: "worker", Token: 1, ExpiresAt: time.Now().Add(time.Minute)}
 			if err := service.ProcessKnowledgeDocument(t.Context(), repo, lease); err != nil {
 				t.Fatal(err)
 			}
@@ -510,8 +510,8 @@ func TestKnowledgePageProjectionStopsForLocalOnlyLibrary(t *testing.T) {
 	repository := &localOnlyProjectionRepository{}
 	service := NewService(nil, "runtime-a", Options{}, nil)
 	work := knowledgesdk.KnowledgePageProjectionWork{Lease: knowledgesdk.KnowledgePageProjectionLease{
-		RuntimeID: "runtime-a", WorkspaceID: "workspace-a", LibraryID: "klib_local", PageID: "kpage_local",
-		Actor: agentsdk.Authority{Known: true, RuntimeID: "runtime-a", WorkspaceID: "workspace-a", UserID: "user-a"},
+		RuntimeID: "runtime-a", TenantID: "tenant-a", LibraryID: "klib_local", PageID: "kpage_local",
+		Actor: agentsdk.Authority{Known: true, RuntimeID: "runtime-a", TenantID: "tenant-a", UserID: "user-a"},
 	}}
 	if err := service.ProcessKnowledgePageProjection(t.Context(), repository, work); err != nil {
 		t.Fatal(err)

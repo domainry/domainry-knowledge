@@ -13,7 +13,7 @@ import (
 )
 
 func libraryScope(a agentsdk.Authority) string {
-	return conversationHash([]string{a.RuntimeID, a.WorkspaceID})
+	return conversationHash([]string{a.RuntimeID, a.TenantID})
 }
 func libraryPredicate(a agentsdk.Authority, id string) query.Predicate {
 	return query.And(query.Equal("scope_key", libraryScope(a)), query.Equal("library_id", id))
@@ -272,22 +272,22 @@ func (s *Store) KnowledgeLibraries(ctx context.Context, after string, limit int,
 	return
 }
 
-// KnowledgeWorkspaceLibraries returns the source catalog for a trusted host
+// KnowledgeTenantLibraries returns the source catalog for a trusted host
 // operation. It intentionally exposes library metadata only and does not
 // manufacture a user membership or release page content. The caller must
 // authenticate and authorize the machine request before entering this port.
-func (s *Store) KnowledgeWorkspaceLibraries(ctx context.Context, runtimeID, workspaceID, after string, limit int) (out agentsdk.KnowledgeLibraryPage, err error) {
+func (s *Store) KnowledgeTenantLibraries(ctx context.Context, runtimeID, tenantID, after string, limit int) (out agentsdk.KnowledgeLibraryPage, err error) {
 	out.Items = []agentsdk.KnowledgeLibrary{}
 	out.Complete = true
-	runtimeID, workspaceID = strings.TrimSpace(runtimeID), strings.TrimSpace(workspaceID)
-	if runtimeID == "" || workspaceID == "" || len(runtimeID) > 255 || len(workspaceID) > 255 {
+	runtimeID, tenantID = strings.TrimSpace(runtimeID), strings.TrimSpace(tenantID)
+	if runtimeID == "" || tenantID == "" || len(runtimeID) > 255 || len(tenantID) > 255 {
 		return out, conversationError("forbidden", "principal_required")
 	}
 	var afterID int64
 	if afterID, limit, err = libraryEntityPageLimit(after, limit); err != nil {
 		return out, err
 	}
-	scope := libraryScope(agentsdk.Authority{RuntimeID: runtimeID, WorkspaceID: workspaceID})
+	scope := libraryScope(agentsdk.Authority{RuntimeID: runtimeID, TenantID: tenantID})
 	err = s.transaction(ctx, func(tx *sql.Tx) error {
 		q, args, buildErr := query.NewSelectBuilder(s.store.Renderer(), knowledgeLibraryTable).
 			Columns("id", "payload_json").
@@ -313,7 +313,7 @@ func (s *Store) KnowledgeWorkspaceLibraries(ctx context.Context, runtimeID, work
 			if decodeErr := unmarshalDurableJSON(raw, &item); decodeErr != nil {
 				return decodeErr
 			}
-			// Role is a live caller-membership projection. A Workspace catalog
+			// Role is a live caller-membership projection. A Tenant catalog
 			// must never imply that the machine caller can read the content.
 			item.Role = ""
 			physicalIDs = append(physicalIDs, physicalID)
@@ -471,7 +471,7 @@ func (s *Store) KnowledgeLibraryOrganizationMembers(ctx context.Context, id, aft
 
 // KnowledgeLibraryMemberIDs is the narrow mention-picker projection. Any
 // current member may resolve the members of this one library, but roles and
-// the workspace-wide directory remain hidden.
+// the tenant-wide directory remain hidden.
 func (s *Store) KnowledgeLibraryMemberIDs(ctx context.Context, id string, a agentsdk.Authority) (out []string, err error) {
 	out = []string{}
 	err = s.transaction(ctx, func(tx *sql.Tx) error {
@@ -539,7 +539,7 @@ func (s *Store) KnowledgeLibraryRoleForUser(ctx context.Context, id, user string
 }
 
 func (s *Store) KnowledgeLibraryRoleForAuthority(ctx context.Context, id string, target, a agentsdk.Authority) (role string, err error) {
-	if err = conversationAuthority(target); err != nil || target.RuntimeID != a.RuntimeID || target.WorkspaceID != a.WorkspaceID {
+	if err = conversationAuthority(target); err != nil || target.RuntimeID != a.RuntimeID || target.TenantID != a.TenantID {
 		return "", conversationError("bad_request", "library_member_invalid")
 	}
 	err = s.transaction(ctx, func(tx *sql.Tx) error {

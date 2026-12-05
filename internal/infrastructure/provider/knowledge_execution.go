@@ -15,7 +15,7 @@ import (
 func (k *Knowledge) knowledgeScope(a agentsdk.Authority) string {
 	// Non-secret configuration and owner identity. Rotating an API key is not
 	// a source change; switching team, KB, origin or owner is.
-	raw, _ := json.Marshal([]any{k.config.BaseURL, k.config.TeamID, k.config.KBID, k.config.WorkspaceID, k.config.TopK, k.config.SearchMode, k.config.SearchRerank, k.config.SearchRecordKinds, a.RuntimeID, a.WorkspaceID, a.UserID})
+	raw, _ := json.Marshal([]any{k.config.BaseURL, k.config.TeamID, k.config.KBID, k.config.WorkspaceID, k.config.TopK, k.config.SearchMode, k.config.SearchRerank, k.config.SearchRecordKinds, a.RuntimeID, a.TenantID, a.UserID})
 	sum := sha256.Sum256(raw)
 	return hex.EncodeToString(sum[:])
 }
@@ -173,7 +173,7 @@ var _ agentsdk.Source = (*Knowledge)(nil)
 
 // The upstream provides no independently signed ACL/version receipt. Verify
 // the complete current source response through the read-only Connector using
-// current workspace and source permission IDs. No caller-supplied execution grant is
+// current tenant and source permission IDs. No caller-supplied execution grant is
 // consulted or manufactured, and a changed response never replaces saved data.
 func (k *Knowledge) AuthorizeKnowledgeResultRead(ctx context.Context, saved agentsdk.Result, a agentsdk.Authority) error {
 	return k.RevalidateKnowledge(ctx, saved, a)

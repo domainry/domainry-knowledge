@@ -189,7 +189,7 @@ func TestKnowledgePageReadRechecksExactActionAfterRepositoryRead(t *testing.T) {
 	}
 	policy := &pageAuthorizationPolicy{denyAt: 2}
 	service := NewService(repository, "runtime", Options{LibraryAuthorizer: policy}, nil)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}
 
 	if _, err := service.KnowledgePage(t.Context(), "klib_test", "kpage_test", true, authority); err == nil || !strings.Contains(err.Error(), "permission_denied") {
 		t.Fatalf("permission revoked after repository read was not enforced: %v", err)
@@ -213,7 +213,7 @@ func TestKnowledgePageContentOperationUsesExactActionAndRechecksPolicyRevision(t
 	}}
 	policy := &pageAuthorizationPolicy{}
 	service := NewService(repository, "runtime", Options{LibraryAuthorizer: policy}, nil)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}
 
 	if _, err := service.AuthorizeKnowledgePageContentOperation(t.Context(), "klib_test", "kpage_test", knowledgesdk.KnowledgePageContentOperationDuplicate, authority); err == nil || !strings.Contains(err.Error(), "page_content_operation_denied") {
 		t.Fatalf("policy revision change during duplicate authorization was not denied: %v", err)
@@ -238,7 +238,7 @@ func TestKnowledgePageContentOperationRequiresLiveOutboundApprovalTwice(t *testi
 	repository := &contentPolicyAuthorizationRepository{pageAuthorizationRepository: base, decisions: []knowledgesdk.KnowledgePageContentDecision{decision, decision}}
 	approval := &outboundApprovalAuthorizer{allowed: true}
 	service := NewService(repository, "runtime", Options{LibraryAuthorizer: &pageAuthorizationPolicy{}, OutboundApprover: approval}, nil)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}
 
 	result, err := service.AuthorizeKnowledgePageContentOperation(t.Context(), "klib_test", "kpage_test", knowledgesdk.KnowledgePageContentOperationExport, authority)
 	if err != nil || result.ApprovalReference != "approval-current" {
@@ -273,7 +273,7 @@ func TestKnowledgePageShareReadRequiresLiveOutboundApprovalTwice(t *testing.T) {
 	service := NewService(repository, "runtime", Options{
 		LibraryAuthorizer: &pageAuthorizationPolicy{}, AccessExplainer: &pageIdentityAccessExplainer{allowed: true}, OutboundApprover: approval,
 	}, nil)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "outside-user"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "outside-user"}
 
 	if _, err := service.ReadKnowledgePageShare(t.Context(), "kshare_example", "kpage_shared", authority); err != nil {
 		t.Fatalf("approved shared read failed: %v", err)
@@ -306,7 +306,7 @@ func TestKnowledgePageShareContentOperationUsesExactActionLiveIdentityAndRecheck
 	}
 	policy := &pageAuthorizationPolicy{}
 	service := NewService(repository, "runtime", Options{LibraryAuthorizer: policy, AccessExplainer: &pageIdentityAccessExplainer{allowed: true}}, nil)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "outside-user"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "outside-user"}
 
 	if _, err := service.AuthorizeKnowledgePageShareContentOperation(t.Context(), "kshare_example", "kpage_shared", knowledgesdk.KnowledgePageContentOperationCopy, authority); err == nil || !strings.Contains(err.Error(), "page_content_operation_denied") {
 		t.Fatalf("share policy revision change during copy authorization was not denied: %v", err)
@@ -326,7 +326,7 @@ func TestKnowledgePageWriteRequiresLibraryRoleAfterExactAction(t *testing.T) {
 	repository := &pageAuthorizationRepository{library: agentsdk.KnowledgeLibrary{ID: "klib_test", Role: "reader"}}
 	policy := &pageAuthorizationPolicy{}
 	service := NewService(repository, "runtime", Options{LibraryAuthorizer: policy}, nil)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}
 
 	if _, err := service.CreateKnowledgePage(t.Context(), "klib_test", knowledgesdk.KnowledgePageCreate{ClientID: "create", Title: "page", ContentType: knowledgesdk.KnowledgePageTypeDocument}, authority); err == nil || !strings.Contains(err.Error(), "library_role_denied") {
 		t.Fatalf("reader created a page: %v", err)
@@ -347,7 +347,7 @@ func TestKnowledgeAccessExplanationCombinesIdentityLibraryAndAncestorGrant(t *te
 	identity := &pageIdentityAccessExplainer{allowed: true}
 	policy := &pageAuthorizationPolicy{}
 	service := NewService(repository, "runtime", Options{LibraryAuthorizer: policy, AccessExplainer: identity}, nil)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "manager"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "manager"}
 
 	result, err := service.ExplainKnowledgeAccess(t.Context(), repository.library.ID, knowledgesdk.KnowledgeAccessExplainRequest{UserID: "bob", PageID: repository.page.Page.ID, Action: knowledgesdk.ActionPagesUpdate}, authority)
 	if err != nil {
@@ -382,7 +382,7 @@ func TestKnowledgeAccessExplanationUsesShareTruthForSharedRead(t *testing.T) {
 	identity := &pageIdentityAccessExplainer{allowed: true}
 	policy := &pageAuthorizationPolicy{}
 	service := NewService(repository, "runtime", Options{LibraryAuthorizer: policy, AccessExplainer: identity}, nil)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "manager"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "manager"}
 	input := knowledgesdk.KnowledgeAccessExplainRequest{UserID: "outside-user", PageID: repository.page.Page.ID, Action: knowledgesdk.ActionPageSharesRead, ShareID: "kshare_example"}
 
 	result, err := service.ExplainKnowledgeAccess(t.Context(), repository.library.ID, input, authority)
@@ -400,7 +400,7 @@ func TestKnowledgeAccessExplanationUsesShareTruthForSharedRead(t *testing.T) {
 func TestKnowledgeAccessExplanationRejectsShareOnUnrelatedAction(t *testing.T) {
 	repository := &pageAuthorizationRepository{library: agentsdk.KnowledgeLibrary{ID: "klib_test", Role: "manager"}}
 	service := NewService(repository, "runtime", Options{LibraryAuthorizer: &pageAuthorizationPolicy{}, AccessExplainer: &pageIdentityAccessExplainer{allowed: true}}, nil)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "manager"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "manager"}
 	_, err := service.ExplainKnowledgeAccess(t.Context(), repository.library.ID, knowledgesdk.KnowledgeAccessExplainRequest{UserID: "bob", PageID: "kpage_shared", Action: knowledgesdk.ActionPagesUpdate, ShareID: "kshare_example"}, authority)
 	if err == nil || !strings.Contains(err.Error(), "knowledge_access_invalid") {
 		t.Fatalf("share locator was accepted for an unrelated action: %v", err)
@@ -410,7 +410,7 @@ func TestKnowledgeAccessExplanationRejectsShareOnUnrelatedAction(t *testing.T) {
 func TestKnowledgePageShareReadResolvesLiveIdentityAuthority(t *testing.T) {
 	repository := &pageAuthorizationRepository{}
 	service := NewService(repository, "runtime", Options{LibraryAuthorizer: &pageAuthorizationPolicy{}, AccessExplainer: &pageIdentityAccessExplainer{allowed: true}}, nil)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "outside-user"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "outside-user"}
 
 	if _, err := service.ReadKnowledgePageShare(t.Context(), "kshare_example", "kpage_example", authority); err != nil {
 		t.Fatal(err)

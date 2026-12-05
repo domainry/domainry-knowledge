@@ -42,8 +42,8 @@ func TestKnowledgePagePollBallotsAggregateIndependentlyAndUsePerUserCAS(t *testi
 		t.Fatalf("poll create retry did not return the durable receipt: replayed=%+v err=%v", replayed, err)
 	}
 
-	bob := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, WorkspaceID: manager.WorkspaceID, UserID: "bob", RoleKey: "reader"}
-	carol := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, WorkspaceID: manager.WorkspaceID, UserID: "carol", RoleKey: "reader"}
+	bob := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, TenantID: manager.TenantID, UserID: "bob", RoleKey: "reader"}
+	carol := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, TenantID: manager.TenantID, UserID: "carol", RoleKey: "reader"}
 	votes := []struct {
 		authority agentsdk.Authority
 		clientID  string

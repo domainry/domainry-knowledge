@@ -34,7 +34,7 @@ function ProductApp() {
     if (!config || busy) return;
     setBusy(true); setError("");
     try {
-      await login(config.workspace_id, loginID, password);
+      await login(config.tenant_id, loginID, password);
       setSession(await loadProductSession());
     } catch (failure) { setError(formatAuthError(failure)); }
     finally { setBusy(false); }

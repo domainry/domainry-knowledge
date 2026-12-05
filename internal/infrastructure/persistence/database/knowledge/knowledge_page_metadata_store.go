@@ -253,13 +253,13 @@ func metadataTimeMillis(value *time.Time) int64 {
 
 func (s *Store) writeKnowledgePageMetadataRecord(ctx context.Context, tx *sql.Tx, metadata knowledgesdk.KnowledgePageMetadata, expectedRevision int64, found bool, a agentsdk.Authority) error {
 	values := []any{
-		libraryScope(a), metadata.PageID, metadata.LibraryID, a.RuntimeID, a.WorkspaceID, metadata.OwnerUserID, len(metadata.ContentAdminUserIDs), metadata.Status,
+		libraryScope(a), metadata.PageID, metadata.LibraryID, a.RuntimeID, a.TenantID, metadata.OwnerUserID, len(metadata.ContentAdminUserIDs), metadata.Status,
 		metadataTimeMillis(metadata.NextReviewAt), metadata.ReviewIntervalDays, metadataTimeMillis(metadata.LastReviewedAt), metadata.ArchiveRetentionDays,
 		metadataTimeMillis(metadata.ArchivedAt), metadataTimeMillis(metadata.RetainUntil), metadata.Revision, metadataTimeMillis(metadata.UpdatedAt), conversationJSON(metadata),
 	}
 	if !found {
 		q, args, err := query.NewInsertBuilder(s.store.Renderer(), knowledgePageMetadataTable).
-			Columns("scope_key", "page_id", "library_id", "runtime_id", "workspace_id", "owner_user_id", "content_admin_count", "status", "next_review_at", "review_interval_days", "last_reviewed_at", "archive_retention_days", "archived_at", "retain_until", "revision", "updated_at", "payload_json").
+			Columns("scope_key", "page_id", "library_id", "runtime_id", "tenant_id", "owner_user_id", "content_admin_count", "status", "next_review_at", "review_interval_days", "last_reviewed_at", "archive_retention_days", "archived_at", "retain_until", "revision", "updated_at", "payload_json").
 			Values(values...).Build()
 		return conversationExec(ctx, tx, q, args, err)
 	}

@@ -139,7 +139,7 @@ func TestKnowledgePageCrossLibraryMoveDeletesOldProjectionBeforeRelocatingStable
 		libraryID string
 		sourceID  string
 	}{{source.ID, sourceID}, {target.ID, targetSourceID}} {
-		if err = store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{RuntimeID: manager.RuntimeID, WorkspaceID: manager.WorkspaceID, LibraryID: binding.libraryID}, binding.sourceID); err != nil {
+		if err = store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{RuntimeID: manager.RuntimeID, TenantID: manager.TenantID, LibraryID: binding.libraryID}, binding.sourceID); err != nil {
 			t.Fatal(err)
 		}
 	}

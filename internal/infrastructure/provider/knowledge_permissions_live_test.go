@@ -173,7 +173,7 @@ func runKnowledgePermissionProbe(ctx context.Context, config KnowledgeConfig, sp
 	if e != nil {
 		return report, e
 	}
-	a := agentsdk.Authority{Known: true, RuntimeID: "permission-probe", WorkspaceID: config.WorkspaceID, UserID: "permission-probe"}
+	a := agentsdk.Authority{Known: true, RuntimeID: "permission-probe", TenantID: config.WorkspaceID, UserID: "permission-probe"}
 	wrong := "domainry-probe-ungranted:" + fmt.Sprint(time.Now().UnixNano())
 	cases := []struct {
 		name         string
@@ -349,7 +349,7 @@ func TestKnowledgePermissionProbeRejectsFalsePositiveEvidence(t *testing.T) {
 				_ = json.NewEncoder(w).Encode(map[string]any{"err_code": 0, "data": data})
 			}))
 			defer server.Close()
-			report, err := runKnowledgePermissionProbe(t.Context(), KnowledgeConfig{BaseURL: server.URL, APIKey: "fixture-only", TeamID: "team", KBID: "kb", WorkspaceID: "workspace", Client: server.Client()}, spec)
+			report, err := runKnowledgePermissionProbe(t.Context(), KnowledgeConfig{BaseURL: server.URL, APIKey: "fixture-only", TeamID: "team", KBID: "kb", WorkspaceID: "tenant", Client: server.Client()}, spec)
 			if fault == "none" {
 				if err != nil || !report.Complete || len(report.Passed) != 7 {
 					t.Fatal(report, err)

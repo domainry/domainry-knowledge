@@ -26,7 +26,7 @@ func TestStandaloneProductComposesIdentityAndKnowledgeModules(t *testing.T) {
 	t.Setenv("AUTH_INITIAL_CREDENTIAL_ROTATION_REQUIRED", "false")
 	root := t.TempDir()
 	options := Options{
-		RuntimeID: "knowledge", WorkspaceID: "knowledge-workspace", ApplicationKey: "knowledge",
+		RuntimeID: "knowledge", TenantID: "knowledge-tenant", ApplicationKey: "knowledge",
 		DatabasePath: filepath.Join(root, "knowledge.db"), StoragePath: filepath.Join(root, "storage"), Origin: "http://knowledge.test",
 		AdminLogin: "admin@knowledge.test", AdminName: "Knowledge Admin", AdminPassword: "Knowledge@2026",
 	}
@@ -116,7 +116,7 @@ func TestStandaloneProductComposesIdentityAndKnowledgeModules(t *testing.T) {
 	if unsafeCrossSiteResponse.Code != http.StatusForbidden {
 		t.Fatalf("unsafe cross-site request without the configured Origin status=%d body=%s", unsafeCrossSiteResponse.Code, unsafeCrossSiteResponse.Body.String())
 	}
-	login := callProduct(t, host.Handler(), http.MethodPost, "/auth/login", map[string]any{"workspace_id": options.WorkspaceID, "login": options.AdminLogin, "password": options.AdminPassword}, "")
+	login := callProduct(t, host.Handler(), http.MethodPost, "/auth/login", map[string]any{"tenant_id": options.TenantID, "login": options.AdminLogin, "password": options.AdminPassword}, "")
 	if login.Code != http.StatusOK {
 		t.Fatalf("login status=%d body=%s", login.Code, login.Body.String())
 	}
@@ -179,7 +179,7 @@ func TestStandaloneProductComposesIdentityAndKnowledgeModules(t *testing.T) {
 	}
 	reopened := open()
 	defer reopened.Close(context.Background())
-	login = callProduct(t, reopened.Handler(), http.MethodPost, "/auth/login", map[string]any{"workspace_id": options.WorkspaceID, "login": options.AdminLogin, "password": options.AdminPassword}, "")
+	login = callProduct(t, reopened.Handler(), http.MethodPost, "/auth/login", map[string]any{"tenant_id": options.TenantID, "login": options.AdminLogin, "password": options.AdminPassword}, "")
 	if login.Code != http.StatusOK {
 		t.Fatalf("reopened login status=%d body=%s", login.Code, login.Body.String())
 	}
@@ -204,9 +204,9 @@ func TestStandaloneProductUsesAuthenticatedKnowledgeUploadHTTPBoundary(t *testin
 	root := t.TempDir()
 	source := &acceptanceSource{}
 	options := Options{
-		RuntimeID: "knowledge", WorkspaceID: "knowledge-workspace", ApplicationKey: "knowledge",
+		RuntimeID: "knowledge", TenantID: "knowledge-tenant", ApplicationKey: "knowledge",
 		DatabasePath: filepath.Join(root, "knowledge.db"), StoragePath: filepath.Join(root, "storage"), Origin: "http://knowledge.test",
-		ProviderConfig: knowledgeprovider.Config{RuntimeID: "knowledge", WorkspaceID: "knowledge-workspace"}, ProviderFactory: acceptanceProviderFactory{source: source},
+		ProviderConfig: knowledgeprovider.Config{RuntimeID: "knowledge", WorkspaceID: "knowledge-tenant"}, ProviderFactory: acceptanceProviderFactory{source: source},
 		AdminLogin: "admin@knowledge.test", AdminName: "Knowledge Admin", AdminPassword: "Knowledge@2026",
 	}
 	host, err := Open(t.Context(), options)
@@ -214,7 +214,7 @@ func TestStandaloneProductUsesAuthenticatedKnowledgeUploadHTTPBoundary(t *testin
 		t.Fatal(err)
 	}
 	defer host.Close(context.Background())
-	login := callProduct(t, host.Handler(), http.MethodPost, "/auth/login", map[string]any{"workspace_id": options.WorkspaceID, "login": options.AdminLogin, "password": options.AdminPassword}, "")
+	login := callProduct(t, host.Handler(), http.MethodPost, "/auth/login", map[string]any{"tenant_id": options.TenantID, "login": options.AdminLogin, "password": options.AdminPassword}, "")
 	var authenticated struct {
 		AccessToken string `json:"access_token"`
 	}
@@ -254,7 +254,7 @@ func TestStandaloneProductStoresAndServesFilesWithoutIndexProvider(t *testing.T)
 	t.Setenv("AUTH_INITIAL_CREDENTIAL_ROTATION_REQUIRED", "false")
 	root := t.TempDir()
 	options := Options{
-		RuntimeID: "knowledge", WorkspaceID: "knowledge-workspace", ApplicationKey: "knowledge",
+		RuntimeID: "knowledge", TenantID: "knowledge-tenant", ApplicationKey: "knowledge",
 		DatabasePath: filepath.Join(root, "knowledge.db"), StoragePath: filepath.Join(root, "storage"), Origin: "http://knowledge.test",
 		AdminLogin: "admin@knowledge.test", AdminName: "Knowledge Admin", AdminPassword: "Knowledge@2026",
 	}
@@ -263,7 +263,7 @@ func TestStandaloneProductStoresAndServesFilesWithoutIndexProvider(t *testing.T)
 		t.Fatal(err)
 	}
 	defer host.Close(context.Background())
-	login := callProduct(t, host.Handler(), http.MethodPost, "/auth/login", map[string]any{"workspace_id": options.WorkspaceID, "login": options.AdminLogin, "password": options.AdminPassword}, "")
+	login := callProduct(t, host.Handler(), http.MethodPost, "/auth/login", map[string]any{"tenant_id": options.TenantID, "login": options.AdminLogin, "password": options.AdminPassword}, "")
 	var authenticated struct {
 		AccessToken string `json:"access_token"`
 	}

@@ -68,7 +68,7 @@ func TestKnowledgeRealtimeRechecksExactIdentityActionAndNeverAuditsBody(t *testi
 	policy := &pageAuthorizationPolicy{}
 	sink := &knowledgeEventSink{}
 	service := NewService(repository, "runtime", Options{LibraryAuthorizer: policy, AuditAppender: sink}, nil)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}
 
 	session, err := service.ConnectKnowledgeCollaboration(t.Context(), base.library.ID, base.page.Page.ID, knowledgesdk.KnowledgeCollaborationConnect{ClientID: "client"}, authority)
 	if err != nil {
@@ -108,7 +108,7 @@ func TestKnowledgeCollaborationEventsRechecksExactIdentityAction(t *testing.T) {
 	repository := &realtimeAuthorizationRepository{pageAuthorizationRepository: base}
 	policy := &pageAuthorizationPolicy{}
 	service := NewService(repository, "runtime", Options{LibraryAuthorizer: policy}, nil)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}
 	batch, err := service.KnowledgeCollaborationEvents(t.Context(), base.library.ID, base.page.Page.ID, knowledgesdk.KnowledgeCollaborationEvents{SessionID: "session", AfterClock: 3, WaitMillis: 10}, authority)
 	if err != nil || batch.SessionID != "session" {
 		t.Fatalf("events batch=%+v err=%v", batch, err)
@@ -124,7 +124,7 @@ func TestKnowledgeRealtimeIdentityDenialStopsBeforeRepositoryMutation(t *testing
 	repository := &realtimeAuthorizationRepository{pageAuthorizationRepository: base}
 	policy := &pageAuthorizationPolicy{denyAt: 1}
 	service := NewService(repository, "runtime", Options{LibraryAuthorizer: policy}, nil)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}
 	if _, err := service.SyncKnowledgeCollaboration(t.Context(), base.library.ID, base.page.Page.ID, knowledgesdk.KnowledgeCollaborationSync{SessionID: "session"}, authority); err == nil || !strings.Contains(err.Error(), "permission_denied") {
 		t.Fatalf("Identity denial was not returned: %v", err)
 	}
@@ -141,7 +141,7 @@ func TestKnowledgeAgentSuggestionAuditKeepsInvocationAndExcludesBody(t *testing.
 	repository := &realtimeAuthorizationRepository{pageAuthorizationRepository: base}
 	sink := &knowledgeEventSink{}
 	service := NewService(repository, "runtime", Options{LibraryAuthorizer: &pageAuthorizationPolicy{}, AuditAppender: sink}, nil)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}
 	secret := "绝不能进入审计的会话正文"
 	created, err := service.CreateKnowledgePageSuggestion(t.Context(), base.library.ID, base.page.Page.ID, knowledgesdk.KnowledgePageSuggestionCreate{
 		ClientID: "agent-propose", Source: knowledgesdk.KnowledgeSuggestionSourceVerdentAgent, ToolCallID: "tool-propose-1",

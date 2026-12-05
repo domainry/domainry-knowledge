@@ -40,7 +40,7 @@ func namespace(s agentsdk.KnowledgeDocumentStorageScope, id string) (agentsdk.Au
 	if entityid.Validate("klib", s.LibraryID) != nil || entityid.Validate("kdoc", id) != nil {
 		return agentsdk.Authority{}, "", &agentsdk.Error{Class: "bad_request", Code: "knowledge.document_reference_invalid"}
 	}
-	return agentsdk.Authority{Known: true, RuntimeID: s.RuntimeID, WorkspaceID: s.WorkspaceID, UserID: "knowledge-library:" + s.LibraryID}, "att_" + strings.TrimPrefix(id, "kdoc_"), nil
+	return agentsdk.Authority{Known: true, RuntimeID: s.RuntimeID, TenantID: s.TenantID, UserID: "knowledge-library:" + s.LibraryID}, "att_" + strings.TrimPrefix(id, "kdoc_"), nil
 }
 func documentError(e error) error {
 	var coded *agentsdk.Error

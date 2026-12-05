@@ -198,15 +198,15 @@ func TestS3SharedStorageSupportsMinIOStyleEndpointAndContentLifecycle(t *testing
 		t.Fatalf("default server-side encryption=%q", store.serverSideEncryption)
 	}
 	raw := []byte("shared attachment")
-	info, err := store.PutImmutable(t.Context(), "workspace-a", "upload-a", raw)
+	info, err := store.PutImmutable(t.Context(), "tenant-a", "upload-a", raw)
 	if err != nil || info.Size != int64(len(raw)) {
 		t.Fatalf("info=%+v err=%v", info, err)
 	}
-	stat, err := store.Stat(t.Context(), "workspace-a", info.Reference)
+	stat, err := store.Stat(t.Context(), "tenant-a", info.Reference)
 	if err != nil || stat != info {
 		t.Fatalf("stat=%+v info=%+v err=%v", stat, info, err)
 	}
-	reader, err := store.Open(t.Context(), "workspace-a", info.Reference)
+	reader, err := store.Open(t.Context(), "tenant-a", info.Reference)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -215,10 +215,10 @@ func TestS3SharedStorageSupportsMinIOStyleEndpointAndContentLifecycle(t *testing
 	if readErr != nil || !bytes.Equal(loaded, raw) {
 		t.Fatalf("loaded=%q err=%v", loaded, readErr)
 	}
-	if err = store.Delete(t.Context(), "workspace-a", info.Reference); err != nil {
+	if err = store.Delete(t.Context(), "tenant-a", info.Reference); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = store.Open(t.Context(), "workspace-a", info.Reference); err != sharedartifact.ErrContentNotFound {
+	if _, err = store.Open(t.Context(), "tenant-a", info.Reference); err != sharedartifact.ErrContentNotFound {
 		t.Fatalf("missing err=%v", err)
 	}
 	if _, err = newS3(S3Config{Region: "us-east-1", Bucket: "knowledge", Endpoint: "http://minio.example.com"}, backend); err == nil {

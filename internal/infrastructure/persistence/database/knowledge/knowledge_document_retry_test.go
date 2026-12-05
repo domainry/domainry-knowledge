@@ -25,13 +25,13 @@ func saveRetryFixture(t *testing.T, db interface {
 func TestReleasedKnowledgeDocumentLeasePreservesRetryInput(t *testing.T) {
 	expiresAt := time.Now().UTC().Add(time.Minute)
 	lease := persistence.KnowledgeDocumentLease{
-		RuntimeID:   "runtime",
-		WorkspaceID: "workspace",
-		LibraryID:   "library",
-		DocumentID:  "document",
-		Owner:       "worker",
-		Token:       7,
-		ExpiresAt:   expiresAt,
+		RuntimeID:  "runtime",
+		TenantID:   "tenant",
+		LibraryID:  "library",
+		DocumentID: "document",
+		Owner:      "worker",
+		Token:      7,
+		ExpiresAt:  expiresAt,
 	}
 	released := releasedKnowledgeDocumentLease(lease)
 	if released.Owner != "" || !released.ExpiresAt.IsZero() {
@@ -48,7 +48,7 @@ func TestKnowledgeDocumentRetryResetsOnlySafeStage(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice", RoleKey: "member"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice", RoleKey: "member"}
 	library, err := store.CreateKnowledgeLibrary(t.Context(), agentsdk.KnowledgeLibraryCreate{ClientID: "retry-library", Kind: "shared", Name: "Retry"}, authority)
 	if err != nil {
 		t.Fatal(err)
@@ -99,7 +99,7 @@ func TestKnowledgeDocumentRetryRejectsQuarantinedThreat(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice", RoleKey: "member"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice", RoleKey: "member"}
 	library, err := store.CreateKnowledgeLibrary(t.Context(), agentsdk.KnowledgeLibraryCreate{ClientID: "rejected-library", Kind: "shared", Name: "Rejected"}, authority)
 	if err != nil {
 		t.Fatal(err)
@@ -128,7 +128,7 @@ func TestStoreOriginalAfterProviderLimitChangeRejectsStartedIndexAndPageProjecti
 			if err != nil {
 				t.Fatal(err)
 			}
-			actor := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice", RoleKey: "member"}
+			actor := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice", RoleKey: "member"}
 			library, err := store.CreateKnowledgeLibrary(t.Context(), agentsdk.KnowledgeLibraryCreate{ClientID: "storage-limit", Kind: "shared", Name: "Storage limit"}, actor)
 			if err != nil {
 				t.Fatal(err)
@@ -172,7 +172,7 @@ func TestKnowledgeDocumentPutRecoveryIsDurablyLimitedToOneAutomaticReplay(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice", RoleKey: "member"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice", RoleKey: "member"}
 	library, err := store.CreateKnowledgeLibrary(t.Context(), agentsdk.KnowledgeLibraryCreate{ClientID: "put-recovery-library", Kind: "shared", Name: "Put recovery"}, authority)
 	if err != nil {
 		t.Fatal(err)
@@ -206,7 +206,7 @@ func TestUnconfirmedPutDeleteRecordsRecoveryIntentWithoutIndexObservation(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice", RoleKey: "member"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice", RoleKey: "member"}
 	library, err := store.CreateKnowledgeLibrary(t.Context(), agentsdk.KnowledgeLibraryCreate{ClientID: "uncertain-delete-library", Kind: "shared", Name: "Uncertain delete"}, authority)
 	if err != nil {
 		t.Fatal(err)

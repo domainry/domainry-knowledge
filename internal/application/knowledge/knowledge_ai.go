@@ -108,7 +108,7 @@ func (s *Service) resolveKnowledgeAIAuthority(ctx context.Context, work knowledg
 	if err != nil {
 		return knowledgesdk.Authority{}, err
 	}
-	if err = s.authorize(authority); err != nil || authority.RuntimeID != work.Authority.RuntimeID || authority.WorkspaceID != work.Authority.WorkspaceID || authority.UserID != work.Authority.UserID {
+	if err = s.authorize(authority); err != nil || authority.RuntimeID != work.Authority.RuntimeID || authority.TenantID != work.Authority.TenantID || authority.UserID != work.Authority.UserID {
 		return knowledgesdk.Authority{}, conversationFailure("forbidden", "ai_execution_authority_revoked")
 	}
 	if err = s.recheckPageItemAction(ctx, work.Execution.LibraryID, work.Execution.PageID, knowledgesdk.ActionAIExecutionsCreate, authority); err != nil {

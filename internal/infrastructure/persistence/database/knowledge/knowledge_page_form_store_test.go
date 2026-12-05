@@ -119,14 +119,14 @@ func TestKnowledgePageFormSubmissionEnforcesPublishedSchemaRoleAndDeadline(t *te
 
 	future := time.Now().UTC().Add(24 * time.Hour).Format(time.RFC3339)
 	futureClose := time.Now().UTC().Add(48 * time.Hour).Format(time.RFC3339)
-	notOpen := strings.Replace(canonicalFormFixture, `"opens_at":"2026-10-01T00:00:00Z","closes_at":"2026-12-01T00:00:00Z"`, `"opens_at":"`+future+`","closes_at":"`+futureClose+`"`, 1)
+	notOpen := strings.Replace(canonicalFormFixture, `"opens_at":"","closes_at":""`, `"opens_at":"`+future+`","closes_at":"`+futureClose+`"`, 1)
 	page = createPublishedFormFixture(t, store, manager, library, "form-not-open", notOpen)
 	if _, err := store.SubmitKnowledgePageForm(t.Context(), library.ID, page.Page.ID, knowledgesdk.KnowledgeFormSubmit{ClientID: "form-future-reader", Answers: answers}, bob); err == nil || !strings.Contains(err.Error(), "page_form_not_open") {
 		t.Fatalf("future form accepted a submission: %v", err)
 	}
 
 	past := time.Now().UTC().Add(-24 * time.Hour).Format(time.RFC3339)
-	closed := strings.Replace(canonicalFormFixture, `"opens_at":"2026-10-01T00:00:00Z","closes_at":"2026-12-01T00:00:00Z"`, `"opens_at":"","closes_at":"`+past+`"`, 1)
+	closed := strings.Replace(canonicalFormFixture, `"opens_at":"","closes_at":""`, `"opens_at":"","closes_at":"`+past+`"`, 1)
 	page = createPublishedFormFixture(t, store, manager, library, "form-closed", closed)
 	if _, err := store.SubmitKnowledgePageForm(t.Context(), library.ID, page.Page.ID, knowledgesdk.KnowledgeFormSubmit{ClientID: "form-closed-reader", Answers: answers}, bob); err == nil || !strings.Contains(err.Error(), "page_form_closed") {
 		t.Fatalf("closed form accepted a submission: %v", err)

@@ -33,7 +33,7 @@ func TestKnowledgePageTaskStateIsIndependentIdempotentAndMemberBound(t *testing.
 		t.Fatalf("task create retry did not return the durable receipt: replayed=%+v err=%v", replayed, err)
 	}
 
-	bob := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, WorkspaceID: manager.WorkspaceID, UserID: "bob", RoleKey: "reader"}
+	bob := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, TenantID: manager.TenantID, UserID: "bob", RoleKey: "reader"}
 	update := knowledgesdk.KnowledgePageTaskUpdate{
 		ClientID: "task-update-1", ExpectedRevision: task.Revision, Title: task.Title,
 		Status: knowledgesdk.KnowledgeTaskStatusDone, AssigneeUserIDs: task.AssigneeUserIDs,

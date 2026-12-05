@@ -30,10 +30,10 @@ func knowledgeDocumentStorageError(class agentsdk.ErrorClass, code string) error
 }
 
 func knowledgeDocumentScopeHash(scope agentsdk.KnowledgeDocumentStorageScope, documentID string) (string, error) {
-	if strings.TrimSpace(scope.RuntimeID) == "" || strings.TrimSpace(scope.WorkspaceID) == "" || len(scope.RuntimeID) > 255 || len(scope.WorkspaceID) > 255 || entityid.Validate("klib", scope.LibraryID) != nil || entityid.Validate("kdoc", documentID) != nil {
+	if strings.TrimSpace(scope.RuntimeID) == "" || strings.TrimSpace(scope.TenantID) == "" || len(scope.RuntimeID) > 255 || len(scope.TenantID) > 255 || entityid.Validate("klib", scope.LibraryID) != nil || entityid.Validate("kdoc", documentID) != nil {
 		return "", knowledgeDocumentStorageError("bad_request", "document_reference_invalid")
 	}
-	raw, _ := json.Marshal([]string{scope.RuntimeID, scope.WorkspaceID, scope.LibraryID})
+	raw, _ := json.Marshal([]string{scope.RuntimeID, scope.TenantID, scope.LibraryID})
 	digest := sha256.Sum256(raw)
 	return hex.EncodeToString(digest[:]), nil
 }

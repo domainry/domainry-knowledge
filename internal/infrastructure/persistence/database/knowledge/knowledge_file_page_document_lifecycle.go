@@ -75,7 +75,7 @@ func reopenPageLifecycleDocument(record *persistence.KnowledgeDocumentRecord) er
 }
 
 func knowledgePageAttachmentProjectionDocumentID(a agentsdk.Authority, pageID, documentID string) (string, error) {
-	return entityid.Derive("kdoc", "knowledge.page_attachment_projection_document", a.RuntimeID, a.WorkspaceID, pageID, documentID)
+	return entityid.Derive("kdoc", "knowledge.page_attachment_projection_document", a.RuntimeID, a.TenantID, pageID, documentID)
 }
 
 func knowledgePageAttachmentProjectionRemoteID(sourceID string, a agentsdk.Authority, pageID, documentID string, version, accessRevision, generation int64, sha256 string) string {

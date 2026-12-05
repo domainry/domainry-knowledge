@@ -44,7 +44,7 @@ func (s *Store) KnowledgeTraceDetail(ctx context.Context, request monitoringcont
 func (s *Store) knowledgeDocumentTraceDetail(ctx context.Context, request monitoringcontract.TraceDetailRequest, principal monitoringcontract.TraceDetailPrincipal) (monitoringcontract.TraceDetail, error) {
 	statement, args, err := query.NewSelectBuilder(s.store.Renderer(), knowledgeDocumentTable).
 		Columns("projection_kind", "state", "revision", "bytes", "trace_attempt", "updated_at", "payload_json").
-		Where(query.And(query.Equal("workspace_id", principal.WorkspaceID), query.Equal("trace_execution_id", request.OwnerExecutionID))).Limit(1).Build()
+		Where(query.And(query.Equal("tenant_id", principal.TenantID), query.Equal("trace_execution_id", request.OwnerExecutionID))).Limit(1).Build()
 	if err != nil {
 		return monitoringcontract.TraceDetail{}, knowledgeTraceDetailError(monitoringcontract.TraceDetailErrorUnavailable, err)
 	}
@@ -88,7 +88,7 @@ func (s *Store) knowledgeDocumentTraceDetail(ctx context.Context, request monito
 func (s *Store) knowledgePageTraceDetail(ctx context.Context, request monitoringcontract.TraceDetailRequest, principal monitoringcontract.TraceDetailPrincipal) (monitoringcontract.TraceDetail, error) {
 	statement, args, err := query.NewSelectBuilder(s.store.Renderer(), knowledgePageTable).
 		Columns("state", "revision", "published_version", "trace_attempt", "updated_at", "payload_json").
-		Where(query.And(query.Equal("workspace_id", principal.WorkspaceID), query.Equal("trace_execution_id", request.OwnerExecutionID))).Limit(1).Build()
+		Where(query.And(query.Equal("tenant_id", principal.TenantID), query.Equal("trace_execution_id", request.OwnerExecutionID))).Limit(1).Build()
 	if err != nil {
 		return monitoringcontract.TraceDetail{}, knowledgeTraceDetailError(monitoringcontract.TraceDetailErrorUnavailable, err)
 	}

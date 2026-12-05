@@ -67,7 +67,7 @@ func TestKnowledgePagePersonalNavigationCollectionsAndTrash(t *testing.T) {
 func TestKnowledgePageCollectionsRecheckCurrentMembership(t *testing.T) {
 	store, manager, library, page := pageFixture(t)
 	page = publishPageFixture(t, store, manager, library, page, "navigation-publish")
-	reader := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, WorkspaceID: manager.WorkspaceID, UserID: "reader", RoleKey: "reader"}
+	reader := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, TenantID: manager.TenantID, UserID: "reader", RoleKey: "reader"}
 	if _, err := store.SetKnowledgeLibraryMember(t.Context(), library.ID, reader.UserID, agentsdk.KnowledgeLibraryMemberWrite{Role: "reader", ExpectedRevision: library.Revision}, manager); err != nil {
 		t.Fatal(err)
 	}

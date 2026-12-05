@@ -52,7 +52,7 @@ func (s *Service) validateKnowledgeWebhookApplication(ctx context.Context, libra
 		if err != nil {
 			return err
 		}
-		if err = s.authorize(resolved); err != nil || resolved.RuntimeID != caller.RuntimeID || resolved.WorkspaceID != caller.WorkspaceID {
+		if err = s.authorize(resolved); err != nil || resolved.RuntimeID != caller.RuntimeID || resolved.TenantID != caller.TenantID {
 			return conversationFailure("forbidden", "trusted_application_scope_denied")
 		}
 		if err = s.recheckPageAction(ctx, libraryID, action, resolved); err != nil {
@@ -201,7 +201,7 @@ func (s *Service) KnowledgeWebhookWorkerTick(ctx context.Context) (WorkerTickRes
 	if authorizationErr == nil {
 		authorizationErr = s.authorize(serviceAuthority)
 	}
-	if authorizationErr == nil && (serviceAuthority.RuntimeID != s.runtimeID || serviceAuthority.WorkspaceID != work.Event.WorkspaceID) {
+	if authorizationErr == nil && (serviceAuthority.RuntimeID != s.runtimeID || serviceAuthority.TenantID != work.Event.TenantID) {
 		authorizationErr = conversationFailure("forbidden", "trusted_application_scope_denied")
 	}
 	if authorizationErr == nil {

@@ -53,7 +53,7 @@ func run() (runErr error) {
 		runErr = observability.Finish(context.Background(), nil, runErr)
 	}()
 	runtimeID := environmentValue("KNOWLEDGE_RUNTIME_ID", "knowledge")
-	workspaceID := environmentValue("KNOWLEDGE_WORKSPACE_ID", "knowledge-workspace")
+	tenantID := environmentValue("KNOWLEDGE_TENANT_ID", "knowledge-tenant")
 	applicationKey := environmentValue("KNOWLEDGE_APPLICATION_KEY", "knowledge")
 	databasePath := environmentValue("KNOWLEDGE_DATABASE_PATH", "data/knowledge.db")
 	storagePath := environmentValue("KNOWLEDGE_STORAGE_PATH", "data/knowledge-storage")
@@ -86,13 +86,13 @@ func run() (runErr error) {
 	var providerFactory knowledgeprovider.Factory
 	if providerConfig.Configured() {
 		if strings.TrimSpace(providerConfig.WorkspaceID) == "" {
-			providerConfig.WorkspaceID = workspaceID
+			providerConfig.WorkspaceID = tenantID
 		}
 		providerFactory = knowledgeassembly.NewProviderFactory(knowledgehttpapi.New)
 	}
 	startupFailure = logging.Failure{Stage: "product_initialize"}
 	service, err := product.Open(ctx, product.Options{
-		RuntimeID: runtimeID, WorkspaceID: workspaceID, ApplicationKey: applicationKey,
+		RuntimeID: runtimeID, TenantID: tenantID, ApplicationKey: applicationKey,
 		DatabasePath: databasePath, StoragePath: storagePath, Origin: origin, Files: os.DirFS(frontendPath),
 		Identity:       identitymodule.OptionsFromEnvironment(),
 		Knowledge:      knowledgecontract.Options{DocumentUploadIdleTimeout: documentUploadIdleTimeout},

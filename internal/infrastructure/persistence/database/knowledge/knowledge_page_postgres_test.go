@@ -48,7 +48,7 @@ func TestKnowledgePageNavigationPostgres(t *testing.T) {
 		}
 	}
 	store := New(SQLBackend{DB: db, Dialect: renderer, Engine: ormpostgres.NewProfile()})
-	actor := knowledgesdk.Authority{Known: true, RuntimeID: "pg-pages", WorkspaceID: "pg-workspace", UserID: "alice", RoleKey: "editor"}
+	actor := knowledgesdk.Authority{Known: true, RuntimeID: "pg-pages", TenantID: "pg-tenant", UserID: "alice", RoleKey: "editor"}
 	library, err := store.CreateKnowledgeLibrary(t.Context(), knowledgesdk.KnowledgeLibraryCreate{ClientID: "pg-library", Kind: "shared", Name: "PG navigation"}, actor)
 	if err != nil {
 		t.Fatal(err)

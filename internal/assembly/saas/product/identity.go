@@ -27,40 +27,39 @@ func (host *Host) openIdentity(ctx context.Context, options Options) error {
 		return fmt.Errorf("bind Identity bootstrap Operations persistence: %w", err)
 	}
 	catalog := identitysdk.ProjectRoleCatalog{
-		SourceOwner:                          "module:knowledge",
-		InitialWorkspaceAdministratorRoleKey: knowledgeAdministratorRoleKey,
-		Roles:                                knowledgeProjectRoleDefinitions(nil),
+		SourceOwner:                       "module:knowledge",
+		InitialTenantAdministratorRoleKey: knowledgeAdministratorRoleKey,
+		Roles:                             knowledgeProjectRoleDefinitions(nil),
 	}
 	if err = bootstrap.BindBootstrapProjectRoleCatalog(ctx, catalog); err != nil {
 		_ = bootstrap.Close(context.Background())
 		return fmt.Errorf("bind Knowledge role catalog: %w", err)
 	}
-	request := identitysdk.WorkspaceIdentityBootstrapRequest{
-		ContractVersion: identitysdk.WorkspaceIdentityBootstrapContractVersion,
-		ContractHash:    identitysdk.WorkspaceIdentityBootstrapContractHash,
-		InvocationID:    "knowledge-product-bootstrap-v1", WorkspaceID: host.workspaceID,
-		CompanyID: host.workspaceID + "-company", CompanyCode: "KNOWLEDGE", CompanyName: "Knowledge Workspace",
-		FirstStoreID: host.workspaceID + "-workspace", FirstStoreCode: "KNOWLEDGE-001", FirstStoreName: "Knowledge Workspace",
-		InitialAdminUserID: host.workspaceID + "-admin", InitialAdminLoginID: strings.TrimSpace(options.AdminLogin), InitialAdminName: strings.TrimSpace(options.AdminName), InitialAdminPassword: options.AdminPassword,
+	request := identitysdk.TenantIdentityBootstrapRequest{
+		ContractVersion: identitysdk.TenantIdentityBootstrapContractVersion,
+		ContractHash:    identitysdk.TenantIdentityBootstrapContractHash,
+		InvocationID:    "knowledge-product-bootstrap-v1", TenantID: host.tenantID,
+		CompanyID: host.tenantID + "-company", CompanyCode: "KNOWLEDGE", CompanyName: "Knowledge Tenant",
+		InitialAdminUserID: host.tenantID + "-admin", InitialAdminLoginID: strings.TrimSpace(options.AdminLogin), InitialAdminName: strings.TrimSpace(options.AdminName), InitialAdminPassword: options.AdminPassword,
 	}
 	tx, err := host.database.BeginTx(ctx, nil)
 	if err != nil {
 		_ = bootstrap.Close(context.Background())
 		return err
 	}
-	receipt, bootstrapErr := bootstrap.BootstrapWorkspaceIdentity(ctx, request, identitysdk.EmbeddedTransaction{Executor: tx})
+	receipt, bootstrapErr := bootstrap.BootstrapTenantIdentity(ctx, request, identitysdk.EmbeddedTransaction{Executor: tx})
 	if bootstrapErr != nil {
 		_ = tx.Rollback()
 		_ = bootstrap.Close(context.Background())
-		return fmt.Errorf("bootstrap Knowledge workspace identity: %w", bootstrapErr)
+		return fmt.Errorf("bootstrap Knowledge tenant identity: %w", bootstrapErr)
 	}
 	if err = tx.Commit(); err != nil {
-		completionErr := bootstrap.CompleteWorkspaceIdentityBootstrap(ctx, identitysdk.WorkspaceIdentityBootstrapCompletion{WorkspaceID: receipt.WorkspaceID, ReceiptID: receipt.ReceiptID, Outcome: identitysdk.WorkspaceIdentityBootstrapTransactionRolledBack})
+		completionErr := bootstrap.CompleteTenantIdentityBootstrap(ctx, identitysdk.TenantIdentityBootstrapCompletion{TenantID: receipt.TenantID, ReceiptID: receipt.ReceiptID, Outcome: identitysdk.TenantIdentityBootstrapTransactionRolledBack})
 		_ = bootstrap.Close(context.Background())
 		return errors.Join(err, completionErr)
 	}
 	if !receipt.Replayed {
-		if err = bootstrap.CompleteWorkspaceIdentityBootstrap(ctx, identitysdk.WorkspaceIdentityBootstrapCompletion{WorkspaceID: receipt.WorkspaceID, ReceiptID: receipt.ReceiptID, Outcome: identitysdk.WorkspaceIdentityBootstrapTransactionCommitted}); err != nil {
+		if err = bootstrap.CompleteTenantIdentityBootstrap(ctx, identitysdk.TenantIdentityBootstrapCompletion{TenantID: receipt.TenantID, ReceiptID: receipt.ReceiptID, Outcome: identitysdk.TenantIdentityBootstrapTransactionCommitted}); err != nil {
 			_ = bootstrap.Close(context.Background())
 			return err
 		}
@@ -86,12 +85,12 @@ func (host *Host) openIdentity(ctx context.Context, options Options) error {
 
 func (host *Host) registerTrustedKnowledgeApplications(ctx context.Context) error {
 	for _, registration := range host.trustedApplications.Registrations() {
-		application := identitysdk.ApplicationRef{WorkspaceID: identitysdk.WorkspaceID(host.workspaceID), ApplicationKey: identitysdk.ApplicationKey(registration.ApplicationKey)}
+		application := identitysdk.ApplicationRef{TenantID: identitysdk.TenantID(host.tenantID), ApplicationKey: identitysdk.ApplicationKey(registration.ApplicationKey)}
 		if _, err := host.identity.Applications().Register(ctx, identitysdk.ApplicationRegistration{Application: application}); err != nil {
 			return fmt.Errorf("register trusted Knowledge application %q: %w", registration.ApplicationKey, err)
 		}
-		resolution, err := host.identity.Principals().Resolve(requestcontext.WithWorkspaceID(ctx, host.workspaceID), identitysdk.PrincipalResolutionRequest{SubjectID: identitysdk.SubjectID(registration.ServiceUserID)})
-		if err != nil || !resolution.Principal.Known || resolution.Principal.WorkspaceID != host.workspaceID || resolution.Principal.UserID != registration.ServiceUserID {
+		resolution, err := host.identity.Principals().Resolve(requestcontext.WithTenantID(ctx, host.tenantID), identitysdk.PrincipalResolutionRequest{SubjectID: identitysdk.SubjectID(registration.ServiceUserID)})
+		if err != nil || !resolution.Principal.Known || resolution.Principal.TenantID != host.tenantID || resolution.Principal.UserID != registration.ServiceUserID {
 			return fmt.Errorf("trusted Knowledge application %q service user %q is unavailable", registration.ApplicationKey, registration.ServiceUserID)
 		}
 	}

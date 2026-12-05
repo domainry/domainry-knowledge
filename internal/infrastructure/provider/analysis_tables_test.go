@@ -23,7 +23,7 @@ const knowledgeAnalysisDigest = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
 func knowledgeAnalysisSubject() reportmodel.ReportSubject {
 	return reportmodel.ReportSubject{
-		Principal:       identitysdk.Principal{Known: true, WorkspaceID: "workspace", UserID: "user"},
+		Principal:       identitysdk.Principal{Known: true, TenantID: "tenant", UserID: "user"},
 		AccessScopeHash: "scope",
 	}
 }
@@ -122,7 +122,7 @@ func TestKnowledgeAnalysisTableStreamsEveryPermissionCheckedPage(t *testing.T) {
 
 	k, err := newKnowledgeWithOfficialAdapter(KnowledgeConfig{
 		BaseURL: server.URL, APIKey: "private-key", TeamID: "team", KBID: "kb",
-		WorkspaceID: "workspace", RuntimeID: "runtime", AnalysisDocumentIDs: []string{"doc-1"},
+		WorkspaceID: "tenant", RuntimeID: "runtime", AnalysisDocumentIDs: []string{"doc-1"},
 		Client: server.Client(),
 	})
 	if err != nil {
@@ -158,15 +158,15 @@ func TestKnowledgeAnalysisTableFailsClosedBeforeAndDuringRead(t *testing.T) {
 	defer server.Close()
 	k, err := newKnowledgeWithOfficialAdapter(KnowledgeConfig{
 		BaseURL: server.URL, APIKey: "private-key", TeamID: "team", KBID: "kb",
-		WorkspaceID: "workspace", RuntimeID: "runtime", AnalysisDocumentIDs: []string{"doc-1"}, Client: server.Client(),
+		WorkspaceID: "tenant", RuntimeID: "runtime", AnalysisDocumentIDs: []string{"doc-1"}, Client: server.Client(),
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	badSubject := knowledgeAnalysisSubject()
-	badSubject.Principal.WorkspaceID = "other"
+	badSubject.Principal.TenantID = "other"
 	if _, err = k.ReportAnalysisSources(t.Context(), badSubject); err == nil || calls.Load() != 0 {
-		t.Fatalf("workspace denial err=%v calls=%d", err, calls.Load())
+		t.Fatalf("tenant denial err=%v calls=%d", err, calls.Load())
 	}
 	_, err = k.ReadReportAnalysisTableVersion(t.Context(), knowledgeAnalysisTable().DatasetKey, []string{"amount"}, knowledgeAnalysisSubject())
 	var reportErr *reportsdk.Error

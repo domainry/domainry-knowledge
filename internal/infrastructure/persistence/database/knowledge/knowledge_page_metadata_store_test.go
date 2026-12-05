@@ -14,8 +14,8 @@ import (
 func TestKnowledgePageMetadataPersistsIndependentlyAndRechecksMembers(t *testing.T) {
 	store, manager, library, page := pageFixture(t)
 	page = publishPageFixture(t, store, manager, library, page, "metadata-publish")
-	bob := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, WorkspaceID: manager.WorkspaceID, UserID: "bob", RoleKey: "editor"}
-	reader := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, WorkspaceID: manager.WorkspaceID, UserID: "reader", RoleKey: "reader"}
+	bob := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, TenantID: manager.TenantID, UserID: "bob", RoleKey: "editor"}
+	reader := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, TenantID: manager.TenantID, UserID: "reader", RoleKey: "reader"}
 	var err error
 	library, err = store.SetKnowledgeLibraryMember(t.Context(), library.ID, bob.UserID, agentsdk.KnowledgeLibraryMemberWrite{Role: "editor", ExpectedRevision: library.Revision}, manager)
 	if err != nil {
@@ -121,9 +121,9 @@ func TestKnowledgePageMetadataRejectsInvalidTypedPropertiesAndNonMembers(t *test
 
 func TestKnowledgePageGovernanceRequiresManagerAndDoesNotGrantReviewAccess(t *testing.T) {
 	store, manager, library, page := pageFixture(t)
-	bob := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, WorkspaceID: manager.WorkspaceID, UserID: "bob", RoleKey: "editor"}
-	carol := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, WorkspaceID: manager.WorkspaceID, UserID: "carol", RoleKey: "editor"}
-	reader := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, WorkspaceID: manager.WorkspaceID, UserID: "reader", RoleKey: "reader"}
+	bob := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, TenantID: manager.TenantID, UserID: "bob", RoleKey: "editor"}
+	carol := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, TenantID: manager.TenantID, UserID: "carol", RoleKey: "editor"}
+	reader := agentsdk.Authority{Known: true, RuntimeID: manager.RuntimeID, TenantID: manager.TenantID, UserID: "reader", RoleKey: "reader"}
 	var err error
 	for _, member := range []struct {
 		userID string

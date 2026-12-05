@@ -2,7 +2,7 @@ import { readHTTPErrorResponse } from "./http-error.ts";
 
 export type ProductConfig = {
   mode: "identity";
-  workspace_id: string;
+  tenant_id: string;
   runtime_id: string;
   modules: string[];
 };
@@ -10,7 +10,7 @@ export type ProductConfig = {
 export type ProductSession = {
   mode: "identity";
   runtime_id: string;
-  workspace_id: string;
+  tenant_id: string;
   user_id: string;
   name: string;
   scope: string;
@@ -93,8 +93,8 @@ export async function loadConfig() {
   return response.json() as Promise<ProductConfig>;
 }
 
-export async function login(workspaceID: string, loginID: string, password: string) {
-  const value = await identityRequest("/auth/login", { workspace_id: workspaceID, login: loginID, password });
+export async function login(tenantID: string, loginID: string, password: string) {
+  const value = await identityRequest("/auth/login", { tenant_id: tenantID, login: loginID, password });
   if (value.status === "challenge_required") throw new APIError("identity.challenge_required", 409);
   return acceptIdentitySession(value, true);
 }

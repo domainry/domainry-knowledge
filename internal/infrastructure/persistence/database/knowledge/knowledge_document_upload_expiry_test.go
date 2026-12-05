@@ -15,7 +15,7 @@ func reserveUploadingDocument(t *testing.T, store *Store, client string, authori
 		t.Fatal(err)
 	}
 	source := conversationHash([]string{"source", library.ID})
-	if err = store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, WorkspaceID: authority.WorkspaceID, LibraryID: library.ID}, source); err != nil {
+	if err = store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, TenantID: authority.TenantID, LibraryID: library.ID}, source); err != nil {
 		t.Fatal(err)
 	}
 	body := []byte("partial upload")
@@ -37,7 +37,7 @@ func setKnowledgeDocumentUpdatedAt(t *testing.T, store *Store, record persistenc
 
 func TestKnowledgeDocumentUploadActivityRenewsExpiryAndIdleUploadQueuesDeletion(t *testing.T) {
 	store, _ := openSubjectKnowledgeStore(t)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice", RoleKey: "member"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice", RoleKey: "member"}
 	record := reserveUploadingDocument(t, store, "idle-upload", authority)
 	old := time.Now().UTC().Add(-2 * time.Hour).Truncate(time.Millisecond)
 	record = setKnowledgeDocumentUpdatedAt(t, store, record, old)

@@ -16,12 +16,12 @@ import (
 )
 
 func knowledgeAuthority() agentsdk.Authority {
-	return agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "user"}
+	return agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "user"}
 }
 
 func mustTestKnowledge(t *testing.T, server *httptest.Server) *Knowledge {
 	t.Helper()
-	k, err := newKnowledgeWithOfficialAdapter(KnowledgeConfig{BaseURL: server.URL, APIKey: "private-key", TeamID: "team", KBID: "kb", WorkspaceID: "workspace", Client: server.Client()})
+	k, err := newKnowledgeWithOfficialAdapter(KnowledgeConfig{BaseURL: server.URL, APIKey: "private-key", TeamID: "team", KBID: "kb", WorkspaceID: "tenant", Client: server.Client()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestKnowledgeScopeAndServerPermissions(t *testing.T) {
 	}
 	for _, mutate := range []func(*agentsdk.Authority){
 		func(a *agentsdk.Authority) { a.Known = false },
-		func(a *agentsdk.Authority) { a.WorkspaceID = "other-workspace" },
+		func(a *agentsdk.Authority) { a.TenantID = "other-tenant" },
 		func(a *agentsdk.Authority) { a.UserID = "" },
 	} {
 		a := knowledgeAuthority()
@@ -125,7 +125,7 @@ func TestKnowledgeScopeAndServerPermissions(t *testing.T) {
 	}
 }
 
-func TestKnowledgePersonalWorkspacesRequireCurrentHostAuthority(t *testing.T) {
+func TestKnowledgePersonalTenantsRequireCurrentHostAuthority(t *testing.T) {
 	var calls atomic.Int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		calls.Add(1)
@@ -140,8 +140,8 @@ func TestKnowledgePersonalWorkspacesRequireCurrentHostAuthority(t *testing.T) {
 	defer server.Close()
 	k := mustTestKnowledge(t, server)
 	revoked := false
-	k.config.AuthorizeWorkspace = func(_ context.Context, a agentsdk.Authority) error {
-		if revoked || a.RuntimeID != "runtime" || (a.UserID != "a" && a.UserID != "b") || a.WorkspaceID != "personal-"+a.UserID {
+	k.config.AuthorizeTenant = func(_ context.Context, a agentsdk.Authority) error {
+		if revoked || a.RuntimeID != "runtime" || (a.UserID != "a" && a.UserID != "b") || a.TenantID != "personal-"+a.UserID {
 			return errors.New("denied")
 		}
 		return nil
@@ -150,22 +150,22 @@ func TestKnowledgePersonalWorkspacesRequireCurrentHostAuthority(t *testing.T) {
 		return []string{"document:" + a.UserID}, nil
 	}
 	for _, user := range []string{"a", "b"} {
-		a := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "personal-" + user, UserID: user}
+		a := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "personal-" + user, UserID: user}
 		if _, err := k.Search(t.Context(), "test", a); err != nil {
 			t.Fatal(err)
 		}
 	}
 	for _, a := range []agentsdk.Authority{
-		{Known: true, RuntimeID: "runtime", WorkspaceID: "personal-b", UserID: "a"},
-		{Known: true, RuntimeID: "other", WorkspaceID: "personal-a", UserID: "a"},
-		{Known: false, RuntimeID: "runtime", WorkspaceID: "personal-a", UserID: "a"},
+		{Known: true, RuntimeID: "runtime", TenantID: "personal-b", UserID: "a"},
+		{Known: true, RuntimeID: "other", TenantID: "personal-a", UserID: "a"},
+		{Known: false, RuntimeID: "runtime", TenantID: "personal-a", UserID: "a"},
 	} {
 		if _, err := k.Fetch(t.Context(), "doc", a); err == nil {
 			t.Fatal("forged authority reached knowledge service")
 		}
 	}
 	revoked = true
-	if _, err := k.Search(t.Context(), "test", agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "personal-a", UserID: "a"}); err == nil {
+	if _, err := k.Search(t.Context(), "test", agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "personal-a", UserID: "a"}); err == nil {
 		t.Fatal("revoked owner reached knowledge service")
 	}
 	if calls.Load() != 2 {
@@ -234,7 +234,7 @@ func TestKnowledgeEnvironmentIsOptInAndValidatesPartialConfiguration(t *testing.
 	}
 	t.Setenv("KNOWLEDGE_PROVIDER_BASE_URL", "https://kb.example.com")
 	t.Setenv("KNOWLEDGE_PROVIDER_TEAM_ID", "team")
-	t.Setenv("KNOWLEDGE_PROVIDER_WORKSPACE_ID", "workspace")
+	t.Setenv("KNOWLEDGE_PROVIDER_WORKSPACE_ID", "tenant")
 	k, err := newKnowledgeWithOfficialAdapter(KnowledgeConfigFromEnvironment())
 	if err != nil || k.config.APIKey != "configured-key" || k.config.TopK != 5 {
 		t.Fatal("invalid defaults", err)

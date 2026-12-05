@@ -60,10 +60,10 @@ func NewLibraryKnowledgeSource(repo any, runtimeID string, policy agentsdk.Knowl
 		return nil, fmt.Errorf("datasource catalog requires Binding and document persistence")
 	}
 	for _, Binding := range bindings {
-		if !conversationText(Binding.WorkspaceID, 255, true) || knowledgesdk.ValidateKnowledgeEntityID("klib", Binding.LibraryID) != nil || !conversationKey(Binding.LibraryID) || Binding.Source == nil {
+		if !conversationText(Binding.TenantID, 255, true) || knowledgesdk.ValidateKnowledgeEntityID("klib", Binding.LibraryID) != nil || !conversationKey(Binding.LibraryID) || Binding.Source == nil {
 			return nil, fmt.Errorf("invalid library knowledge Binding")
 		}
-		key := conversationDigest([]string{Binding.WorkspaceID, Binding.LibraryID})
+		key := conversationDigest([]string{Binding.TenantID, Binding.LibraryID})
 		if _, exists := out.bindings[key]; exists {
 			return nil, fmt.Errorf("duplicate library knowledge Binding")
 		}
@@ -90,7 +90,7 @@ func (k *LibraryKnowledgeSource) ManagedDocumentsConfigured(ctx context.Context,
 	if a.RuntimeID != k.runtimeID {
 		return false, nil
 	}
-	if static, ok := k.bindings[conversationDigest([]string{a.WorkspaceID, id})]; ok {
+	if static, ok := k.bindings[conversationDigest([]string{a.TenantID, id})]; ok {
 		return static.ManageDocuments, nil
 	}
 	if k.datasources == nil {
@@ -104,7 +104,7 @@ func (k *LibraryKnowledgeSource) Binding(ctx context.Context, id string, a agent
 	if a.RuntimeID != k.runtimeID {
 		return LibraryKnowledgeBinding{}, false, nil
 	}
-	static, ok := k.bindings[conversationDigest([]string{a.WorkspaceID, id})]
+	static, ok := k.bindings[conversationDigest([]string{a.TenantID, id})]
 	if k.datasources == nil {
 		return static, ok, nil
 	}
@@ -123,7 +123,7 @@ func (k *LibraryKnowledgeSource) Binding(ctx context.Context, id string, a agent
 	if err != nil || source == nil || source.KnowledgeDocumentSourceIdentity() != stored.SourceID || DocumentAccessPolicy(source) != stored.AccessPolicySHA256 || source.KnowledgeDocumentManagementReady() != nil {
 		return LibraryKnowledgeBinding{}, false, nil
 	}
-	return LibraryKnowledgeBinding{WorkspaceID: a.WorkspaceID, LibraryID: id, Source: source, ManageDocuments: true}, true, nil
+	return LibraryKnowledgeBinding{TenantID: a.TenantID, LibraryID: id, Source: source, ManageDocuments: true}, true, nil
 }
 func (k *LibraryKnowledgeSource) Access(ctx context.Context, id string, a agentsdk.Authority) (LibraryKnowledgeBinding, error) {
 	if !a.Known || a.RuntimeID != k.runtimeID {
@@ -296,7 +296,7 @@ func (k *LibraryKnowledgeSource) CatalogScope(data []byte, a agentsdk.Authority)
 	if decoder.Decode(&value) != nil {
 		return ""
 	}
-	return conversationDigest([]any{k.runtimeID, a.WorkspaceID, a.UserID, value})
+	return conversationDigest([]any{k.runtimeID, a.TenantID, a.UserID, value})
 }
 func (k *LibraryKnowledgeSource) RevalidateKnowledge(ctx context.Context, saved agentsdk.Result, a agentsdk.Authority) error {
 	return k.revalidateKnowledge(ctx, saved, a)

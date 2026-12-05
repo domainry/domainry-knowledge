@@ -17,7 +17,7 @@ type snapshotLibraryPolicy struct {
 
 func (p *snapshotLibraryPolicy) AuthorizeKnowledgeLibrary(_ context.Context, op string, library sdk.KnowledgeLibrary, a sdk.Authority) error {
 	p.calls++
-	if op != sdk.ActionDocumentsDownload || library.ID != "library-a" || a.RuntimeID != "runtime" || a.WorkspaceID != "workspace" || a.UserID != "current-reader" || p.calls == p.denyAt {
+	if op != sdk.ActionDocumentsDownload || library.ID != "library-a" || a.RuntimeID != "runtime" || a.TenantID != "tenant" || a.UserID != "current-reader" || p.calls == p.denyAt {
 		return conversationFailure("forbidden", "test.snapshot_download_denied")
 	}
 	return nil
@@ -45,12 +45,12 @@ func (r *snapshotRepo) ValidateKnowledgePageProjection(_ context.Context, p pers
 	return nil
 }
 func snapshotServiceFixture() (*Service, *snapshotRepo, *snapshotLibraryPolicy, *sourceUploadAuthorizer, sdk.Authority, sdk.KnowledgeDocumentSnapshot) {
-	a := sdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "current-reader", RoleKey: "support"}
+	a := sdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "current-reader", RoleKey: "support"}
 	expected := sdk.KnowledgeDocumentSnapshot{DocumentID: "document-a", ContentVersion: 2, IndexGeneration: 3, SHA256: strings.Repeat("a", 64)}
 	repo := &snapshotRepo{sourceUploadRepo: sourceUploadRepo{library: sdk.KnowledgeLibrary{ID: "library-a", Kind: "shared", Role: "reader"}, record: persistence.KnowledgeDocumentRecord{Document: sdk.KnowledgeDocument{ID: expected.DocumentID, LibraryID: "library-a", ProjectionKind: "file", ContentVersion: 2, IndexGeneration: 3, SHA256: expected.SHA256, State: "ready", SecurityStatus: "clean", IndexStatus: "INDEXED", Revision: 8}, SourceID: "managed-source", SecurityScanCompleted: true, IndexObserved: true, BodyRef: "must-not-open", SourceAccess: &sdk.KnowledgeDocumentSourceAccess{Namespace: sdk.KnowledgeDocumentSourceNamespaceRuntimeRecord, ResourceType: "meeting", ResourceID: "source-a"}}}}
 	policy := &snapshotLibraryPolicy{}
 	sourcePolicy := &sourceUploadAuthorizer{}
-	service := NewService(repo, "runtime", Options{DocumentStorage: &sourceUploadStorage{}, LibraryAuthorizer: policy, SourceAuthorizer: sourcePolicy, LibraryKnowledge: []LibraryKnowledgeBinding{{WorkspaceID: "workspace", LibraryID: "library-a", Source: &sourceUploadProvider{}, ManageDocuments: true}}}, nil)
+	service := NewService(repo, "runtime", Options{DocumentStorage: &sourceUploadStorage{}, LibraryAuthorizer: policy, SourceAuthorizer: sourcePolicy, LibraryKnowledge: []LibraryKnowledgeBinding{{TenantID: "tenant", LibraryID: "library-a", Source: &sourceUploadProvider{}, ManageDocuments: true}}}, nil)
 	return service, repo, policy, sourcePolicy, a, expected
 }
 func TestManagedSnapshotCheckUsesCurrentDownloadAndSourceAuthorityWithoutStorageOrProviderRead(t *testing.T) {
@@ -93,8 +93,8 @@ func TestManagedSnapshotCheckRejectsStaleUnsafeOrReboundDocuments(t *testing.T) 
 		})
 	}
 }
-func TestManagedSnapshotCheckRechecksLibraryAndSourceRevocationAndWorkspace(t *testing.T) {
-	for _, mode := range []string{"library", "source", "foreign-workspace", "foreign-library", "changed-during-read"} {
+func TestManagedSnapshotCheckRechecksLibraryAndSourceRevocationAndTenant(t *testing.T) {
+	for _, mode := range []string{"library", "source", "foreign-tenant", "foreign-library", "changed-during-read"} {
 		t.Run(mode, func(t *testing.T) {
 			s, r, p, source, a, e := snapshotServiceFixture()
 			library := "library-a"
@@ -103,8 +103,8 @@ func TestManagedSnapshotCheckRechecksLibraryAndSourceRevocationAndWorkspace(t *t
 				p.denyAt = 2
 			case "source":
 				source.denyAt = 2
-			case "foreign-workspace":
-				a.WorkspaceID = "other"
+			case "foreign-tenant":
+				a.TenantID = "other"
 			case "foreign-library":
 				library = "other"
 			case "changed-during-read":

@@ -90,7 +90,7 @@ func (s *Service) KnowledgeLibrarySources(ctx context.Context, id, after string,
 	out.CanBind = bindErr == nil && !library.Archived && s.options.DocumentStorage != nil
 	static := false
 	if resolver, ok := s.options.Knowledge.(*LibraryKnowledgeSource); ok {
-		_, static = resolver.bindings[conversationDigest([]string{a.WorkspaceID, id})]
+		_, static = resolver.bindings[conversationDigest([]string{a.TenantID, id})]
 		if found {
 			out.CurrentKey = current.DatasourceKey
 			out.Status = "unavailable"
@@ -153,7 +153,7 @@ func (s *Service) BindKnowledgeLibrarySource(ctx context.Context, id string, in 
 	if !ok {
 		return zero, conversationFailure("unavailable", "datasources_unavailable")
 	}
-	if _, static := resolver.bindings[conversationDigest([]string{a.WorkspaceID, id})]; static {
+	if _, static := resolver.bindings[conversationDigest([]string{a.TenantID, id})]; static {
 		return zero, conversationFailure("conflict", "datasource_already_bound")
 	}
 	definitions, err := s.DatasourceDefinitions(ctx, id, a)

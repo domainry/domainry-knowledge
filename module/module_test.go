@@ -89,7 +89,7 @@ func TestEnsureSchemaKeepsNormalizedKnowledgeTablesSharedOrIsolatedByDeployment(
 			t.Fatalf("retired table %s count=%d err=%v", retired, count, err)
 		}
 	}
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}
 	first := NewStore(backend)
 	second := NewStore(backend)
 	library, err := first.CreateKnowledgeLibrary(t.Context(), agentsdk.KnowledgeLibraryCreate{ClientID: "shared", Kind: "shared", Name: "Shared physical row"}, authority)
@@ -229,16 +229,16 @@ func TestKnowledgeSourcesUseOneTypedRegistry(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := NewStore(backend)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}
 	documentLibrary, err := store.CreateKnowledgeLibrary(t.Context(), agentsdk.KnowledgeLibraryCreate{ClientID: "document", Kind: "shared", Name: "Document source"}, authority)
 	if err != nil {
 		t.Fatal(err)
 	}
 	documentSource := strings.Repeat("a", 64)
-	if err = store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, WorkspaceID: authority.WorkspaceID, LibraryID: documentLibrary.ID}, documentSource); err != nil {
+	if err = store.ActivateKnowledgeDocumentSource(t.Context(), agentsdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, TenantID: authority.TenantID, LibraryID: documentLibrary.ID}, documentSource); err != nil {
 		t.Fatal(err)
 	}
-	if _, found, readErr := store.KnowledgeDatasourceBinding(t.Context(), agentsdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, WorkspaceID: authority.WorkspaceID, LibraryID: documentLibrary.ID}); readErr != nil || found {
+	if _, found, readErr := store.KnowledgeDatasourceBinding(t.Context(), agentsdk.KnowledgeDocumentStorageScope{RuntimeID: authority.RuntimeID, TenantID: authority.TenantID, LibraryID: documentLibrary.ID}); readErr != nil || found {
 		t.Fatalf("direct source exposed a datasource binding: found=%v err=%v", found, readErr)
 	}
 
@@ -284,7 +284,7 @@ func TestKnowledgeDatasourceBindingsSharePhysicalSourceWithoutSharingLibraryAcce
 		t.Fatal(err)
 	}
 	store := NewStore(backend)
-	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", WorkspaceID: "workspace", UserID: "alice"}
+	authority := agentsdk.Authority{Known: true, RuntimeID: "runtime", TenantID: "tenant", UserID: "alice"}
 	source := strings.Repeat("e", 64)
 	libraries := []agentsdk.KnowledgeLibrary{}
 	for index, policy := range []string{strings.Repeat("a", 64), strings.Repeat("b", 64)} {
@@ -318,9 +318,9 @@ func TestKnowledgeDatasourceBindingsSharePhysicalSourceWithoutSharingLibraryAcce
 			t.Fatal("sharing a physical source exposed another library to a nonmember")
 		}
 		stranger = authority
-		stranger.WorkspaceID = "other-workspace"
+		stranger.TenantID = "other-tenant"
 		if _, err := reopened.KnowledgeDocumentLibrarySource(t.Context(), library.ID, stranger); err == nil {
-			t.Fatal("sharing a physical source exposed another workspace")
+			t.Fatal("sharing a physical source exposed another tenant")
 		}
 	}
 	if managed, err := reopened.KnowledgeSourceManaged(t.Context(), source); err != nil || !managed {

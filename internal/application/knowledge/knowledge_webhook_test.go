@@ -78,14 +78,14 @@ func (deliverer *webhookDeliverer) DeliverKnowledgeWebhook(_ context.Context, re
 }
 
 func webhookWorkerFixture() (*Service, *webhookWorkerRepository, *webhookResolver, *webhookDeliverer) {
-	authority := knowledgesdk.Authority{Known: true, RuntimeID: "runtime-1", WorkspaceID: "workspace-1", UserID: "service-user"}
+	authority := knowledgesdk.Authority{Known: true, RuntimeID: "runtime-1", TenantID: "tenant-1", UserID: "service-user"}
 	eventID := knowledgesdk.StableKnowledgeEventID("worker-event")
 	repository := &webhookWorkerRepository{
 		claimed:    true,
 		library:    knowledgesdk.KnowledgeLibrary{ID: "library-1", Role: "reader"},
 		pageAccess: knowledgesdk.KnowledgePageEffectiveAccess{Allowed: true, Role: "reader"},
 		work: knowledgesdk.KnowledgeWebhookWork{
-			ScopeKey: "scope-1", Event: knowledgesdk.KnowledgeWebhookEvent{ID: eventID, Type: knowledgesdk.KnowledgeWebhookPagePublished, Action: knowledgesdk.ActionPagesGet, WorkspaceID: authority.WorkspaceID, LibraryID: "library-1", PageID: "page-1"},
+			ScopeKey: "scope-1", Event: knowledgesdk.KnowledgeWebhookEvent{ID: eventID, Type: knowledgesdk.KnowledgeWebhookPagePublished, Action: knowledgesdk.ActionPagesGet, TenantID: authority.TenantID, LibraryID: "library-1", PageID: "page-1"},
 			Subscription: knowledgesdk.KnowledgeWebhookSubscription{ID: "subscription-1", ApplicationKey: "trusted.app", EndpointURL: "https://hooks.example.org/knowledge"},
 			Delivery:     knowledgesdk.KnowledgeWebhookDelivery{EventID: eventID, SubscriptionID: "subscription-1", State: knowledgesdk.KnowledgeWebhookDeliveryDelivering, Attempt: 1}, Fence: 1,
 		},

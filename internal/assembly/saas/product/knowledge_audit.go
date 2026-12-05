@@ -86,7 +86,7 @@ func (bridge *knowledgeAuditBridge) AppendKnowledgeAudit(ctx context.Context, ev
 	}
 	_, err := bridge.appender.Append(ctx, auditcontract.AppendRequest{
 		IdempotencyKey: event.ID, Family: event.Family, Event: event.Type, ObjectKey: objectKey, RecordID: recordID,
-		Actor:   auditcontract.Actor{WorkspaceID: event.Actor.WorkspaceID, SubjectID: event.Actor.UserID, RoleKey: event.Actor.RoleKey},
+		Actor:   auditcontract.Actor{TenantID: event.Actor.TenantID, SubjectID: event.Actor.UserID, RoleKey: event.Actor.RoleKey},
 		Summary: event.Action, Before: stringMapAny(event.Before), After: stringMapAny(event.After), Metadata: metadata,
 	})
 	return err
@@ -104,7 +104,7 @@ func (bridge *knowledgeAuditBridge) ReadKnowledgeAudit(ctx context.Context, inpu
 	cursor := input.After
 	matched := make([]auditcontract.Event, 0, input.Limit+1)
 	for len(matched) <= input.Limit {
-		events, err := bridge.reader.List(ctx, authority.WorkspaceID, auditcontract.Query{
+		events, err := bridge.reader.List(ctx, authority.TenantID, auditcontract.Query{
 			ObjectKey: knowledgeAuditPageObject, RecordID: input.PageID, Event: input.Event, ActorID: input.ActorID, Cursor: cursor, Limit: scanLimit,
 		})
 		if err != nil {
@@ -137,7 +137,7 @@ func (bridge *knowledgeAuditBridge) ReadKnowledgeAudit(ctx context.Context, inpu
 		}
 		result.Items = append(result.Items, knowledgesdk.KnowledgeGovernanceEvent{
 			ID: event.AuditEventID, Family: event.Family, Type: event.Event, Action: metadataString(event.Metadata, "action"),
-			Actor:     knowledgesdk.Authority{Known: true, RuntimeID: authority.RuntimeID, WorkspaceID: event.WorkspaceID, UserID: event.ActorID, RoleKey: event.RoleKey},
+			Actor:     knowledgesdk.Authority{Known: true, RuntimeID: authority.RuntimeID, TenantID: event.TenantID, UserID: event.ActorID, RoleKey: event.RoleKey},
 			LibraryID: input.LibraryID, PageID: input.PageID, Version: metadataInt64(event.Metadata, "version"),
 			ResourceID: metadataString(event.Metadata, "resource_id"), ClientID: metadataString(event.Metadata, "client_id"),
 			Before: anyMapString(event.Before), After: anyMapString(event.After), OccurredAt: occurredAt.UTC(),

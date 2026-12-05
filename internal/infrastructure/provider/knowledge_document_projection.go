@@ -50,7 +50,7 @@ func officialKnowledgeResponseMapping() *KnowledgeResponseMapping {
 	}
 }
 func (k *Knowledge) KnowledgeDocumentManagementReady() error {
-	if !k.config.DocumentManagement || k.config.PermissionIDs != nil || k.config.AuthorizeWorkspace != nil {
+	if !k.config.DocumentManagement || k.config.PermissionIDs != nil || k.config.AuthorizeTenant != nil {
 		return knowledgeFailure("document_management_unavailable")
 	}
 	return k.documentProjectionReady()
