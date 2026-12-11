@@ -6,24 +6,24 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.47.1
 	github.com/aws/aws-sdk-go-v2/config v1.33.6
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.113.4
-	github.com/domainry/domainry-audit v0.1.52
-	github.com/domainry/domainry-connector-sdk v0.1.27
-	github.com/domainry/domainry-connectors v0.1.37
-	github.com/domainry/domainry-identity v0.2.107
-	github.com/domainry/domainry-metadata v0.1.45
-	github.com/domainry/domainry-monitoring-sdk v0.2.9
-	github.com/domainry/domainry-orm v0.1.36
-	github.com/domainry/domainry-report-sdk v0.1.33
-	github.com/domainry/domainry-tools-sdk v0.1.32
+	github.com/domainry/domainry-audit v0.1.53
+	github.com/domainry/domainry-connector-sdk v0.1.29
+	github.com/domainry/domainry-connectors v0.1.38
+	github.com/domainry/domainry-identity v0.2.118
+	github.com/domainry/domainry-metadata v0.1.46
+	github.com/domainry/domainry-monitoring-sdk v0.2.11
+	github.com/domainry/domainry-orm v0.1.39
+	github.com/domainry/domainry-report-sdk v0.1.35
+	github.com/domainry/domainry-tools-sdk v0.1.33
 	github.com/jackc/pgx/v5 v5.10.0
 )
 
 require (
 	github.com/aws/smithy-go v1.28.1
-	github.com/domainry/domainry-audit-sdk v0.1.25
-	github.com/domainry/domainry-foundation v0.2.39
-	github.com/domainry/domainry-identity-sdk v0.1.50
-	github.com/domainry/domainry-knowledge-sdk v0.1.49
+	github.com/domainry/domainry-audit-sdk v0.1.26
+	github.com/domainry/domainry-foundation v0.2.41
+	github.com/domainry/domainry-identity-sdk v0.1.59
+	github.com/domainry/domainry-knowledge-sdk v0.1.50
 	go.opentelemetry.io/otel v1.45.0
 	go.opentelemetry.io/otel/metric v1.45.0
 	go.opentelemetry.io/otel/sdk v1.45.0
@@ -55,10 +55,11 @@ require (
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/coreos/go-oidc/v3 v3.20.0 // indirect
 	github.com/crewjam/saml v0.5.1 // indirect
-	github.com/domainry/domainry-data-exchange-sdk v0.3.24 // indirect
-	github.com/domainry/domainry-integration-sdk v0.1.32 // indirect
-	github.com/domainry/domainry-metadata-sdk v0.1.22 // indirect
-	github.com/domainry/domainry-notification-sdk v0.1.29 // indirect
+	github.com/domainry/domainry-data-exchange-sdk v0.3.25 // indirect
+	github.com/domainry/domainry-integration-sdk v0.1.36 // indirect
+	github.com/domainry/domainry-metadata-sdk v0.1.23 // indirect
+	github.com/domainry/domainry-notification-sdk v0.1.31 // indirect
+	github.com/domainry/domainry-query-sdk v0.1.3 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/go-asn1-ber/asn1-ber v1.5.8 // indirect
 	github.com/go-jose/go-jose/v4 v4.1.4 // indirect
